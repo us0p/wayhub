@@ -1,14 +1,11 @@
-# Preparar a produção: tarefas do dono
+# Produção: como foi montada
 
-Passo a passo do que só você consegue fazer, em contas e no notebook, para o Mentor ir ao
-ar em `https://mentor.nomach.dev` (M10, D84, D85). O código (compose de produção, deploy,
-backups) vem no M10, e este guia diz onde cada valor entra.
+Registro de como a produção do Mentor foi configurada em contas e no notebook, para conferir ou
+refazer (M10, D84–D90). O app roda em `https://mentor.nomach.dev`. O que ainda falta fazer está
+no milestone **TODO** do GitHub, não aqui.
 
-**Segredos nunca passam pelo chat nem pelo git.** Guarde cada valor num gerenciador de senhas,
-e ele vai direto para o lugar indicado: o `.env` do notebook ou os secrets do GitHub.
-No fim de cada seção, a caixa "Me avise" diz o que eu preciso saber. Nenhuma delas pede segredo.
-
-Ordem sugerida: 1 → 2 → 3 → 4 → 5. A seção 6 fica para quando o deploy estiver pronto.
+**Segredos nunca passam pelo chat nem pelo git.** Cada valor fica num gerenciador de senhas e vai
+direto para o lugar indicado: o `.env` do notebook ou os secrets do GitHub.
 
 ---
 
@@ -110,8 +107,6 @@ Use dois orçamentos em *Billing → Budgets & alerts → Create budget*:
    ```
    Quando a cota acaba, a voz falha e o app passa a conversa para o texto (D73).
 
-> **Me avise:** o ID do projeto e se as três APIs estão ativas.
-
 ---
 
 ## 2. Login com Google em produção
@@ -138,8 +133,6 @@ No mesmo projeto `mentor-prd`, abra *APIs e serviços → Tela de consentimento 
 
 Defina também o e-mail de contato de privacidade que aparece nos termos (LGPD). Ele vai para
 `PRIVACY_CONTACT_EMAIL`.
-
-> **Me avise:** que o cliente OAuth foi criado e qual e-mail será o de privacidade.
 
 ---
 
@@ -195,14 +188,11 @@ Cloudflare injetam scripts na página.
    isso nos outros subdomínios, crie uma *Redirect Rule* com o modelo "Redirect from HTTP to
    HTTPS" só para `mentor.nomach.dev`.
 
-> **Me avise:** que as rotas e o Access estão prontos, e se o túnel é gerenciado pelo painel ou
-> por `config.yml`.
-
 ---
 
 ## 4. O notebook
 
-Comandos para Ubuntu ou Debian. Se a distribuição for outra, me diga qual.
+O notebook roda Ubuntu.
 
 ### 4.1 Sempre ligado
 ```bash
@@ -263,8 +253,7 @@ sudo install -o root -g 1000 -m 640 /tmp/gcloud.json /opt/mentor/secrets/gcloud.
 shred -u /tmp/gcloud.json
 ```
 Depois apague a cópia da sua máquina (guarde no gerenciador de senhas se quiser um backup).
-O `.env` de produção também vai ficar em `/opt/mentor`. Eu mando o modelo
-(`.env.prod.example`) junto com o compose de produção.
+O `.env` de produção fica em `/opt/mentor` (seção 4.8), a partir de `deploy/.env.prod.example`.
 
 ### 4.5 Chave de deploy do GitHub
 Na sua máquina, não no notebook:
@@ -302,7 +291,7 @@ echo "deploy.nomach.dev $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
 na sua casa, e a criptografia protege em caso de furto. O custo: depois de faltar energia, o
 notebook só volta com a senha digitada, a não ser que você configure o desbloqueio pelo TPM
 (`clevis`). Se o disco não for criptografado, reinstalar é trabalhoso. Nesse caso, ficamos ao
-menos com os backups criptografados (seção 6).
+menos com os backups criptografados (issue de backups no milestone TODO).
 
 ### 4.8 Arquivos do Mentor no notebook (D89)
 O compose e os scripts ficam fixos no notebook: o deploy só escolhe qual imagem roda. Quando
@@ -339,8 +328,6 @@ sudo -u deploy nano /opt/mentor/.env
    O `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` são do cliente `mentor-prd-web` (seção 2), o
    `GEMINI_API_KEY` da seção 1.2. Deixe `MENTOR_TAG=` vazio: o primeiro deploy preenche.
 
-> **Me avise:** que a 4.8 está feita (sem colar o `.env`).
-
 ---
 
 ## 5. GitHub
@@ -369,20 +356,3 @@ sudo -u deploy nano /opt/mentor/.env
    `mentor` e `mentor-worker` e, se estiverem privados, em *Package settings → Change
    visibility* deixe **Public**; depois rode de novo o workflow *Deploy* que falhou.
 
-> **Me avise:** que o environment e a proteção da `main` estão configurados.
-
----
-
-## 6. Para o go-live (depois do deploy pronto)
-
-1. **Backups fora do notebook.** Sugestão: **Cloudflare R2**, que você já usa e tem 10 GB
-   grátis.
-   - Crie um bucket `mentor-backups`.
-   - Crie um token de API com *Object Read & Write* só nesse bucket.
-   - Gere um par de chaves `age` (`age-keygen -o mentor-backup.key`). A chave pública fica no
-     notebook. A **privada fica fora dele**, no gerenciador de senhas: sem ela não dá para
-     restaurar.
-2. **Monitor de uptime:** um monitor grátis no UptimeRobot ou no Better Stack, batendo em
-   `https://mentor.nomach.dev/health` a cada 5 minutos, com alerta por e-mail.
-3. **Contas de teste:** depois do primeiro login, eu passo os comandos da CLI de admin para dar
-   o plano `tester` a quem você quiser.

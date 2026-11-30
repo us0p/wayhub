@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Mentor: a candidate-focused career platform. The product scope (in Portuguese) is in `SCOPE.md`. The current work is the Phase 1 MVP: Google login, a conversational onboarding interview (real-time voice or text), and per-job CV generation with a fit warning. The implementation plan (10 milestones, with a status table) is in `docs/PLAN.md`; keep its status table current as milestones land.
+Mentor: a candidate-focused career platform. The product scope (in Portuguese) is in `SCOPE.md`. The current work is the Phase 1 MVP: Google login, a conversational onboarding interview (real-time voice or text), and per-job CV generation with a fit warning. The MVP's 10 milestones are done and in production (D84–D90). Open work (bugs, production follow-ups, improvements) is tracked as GitHub issues in the **TODO** milestone (`gh issue list --milestone TODO`), never in docs: the docs hold only decisions (`docs/DECISIONS.md`) and context (this file, `SCOPE.md`, `docs/SETUP_PRODUCAO.md`) (D92).
 
 ## Decisions log (mandatory)
 
@@ -37,7 +37,7 @@ CSS is built with the **Tailwind v4 standalone CLI** (no Node): `tailwindcss -i 
 
 CI (`.github/workflows/ci.yml`) runs these jobs: secrets-scan (gitleaks over full history), lint (ruff + mypy), test (pgvector service; migrations up/down/up, then pytest), e2e (Playwright), and docker build. `.github/workflows/deploy.yml` (D90) runs after CI passes on a push to `main`: it pushes the `mentor`/`mentor-worker` images tagged with the commit SHA to GHCR and runs `deploy.sh <sha>` on the notebook over SSH through Cloudflare Access.
 
-Production (D84, D88, D89) runs on the owner's notebook from `deploy/`: `compose.prod.yml` (installed by hand as `/opt/mentor/compose.yaml`), `deploy.sh <sha>` (pull → migrate → up → `/health`, rollback without migrating, so a migration must stay compatible with the previous release), `.env.prod.example`, and `egress.sh` (blocks the containers from the LAN). The owner's setup checklist is `docs/SETUP_PRODUCAO.md` (pt-BR).
+Production (D84, D88, D89) runs on the owner's notebook from `deploy/`: `compose.prod.yml` (installed by hand as `/opt/mentor/compose.yaml`), `deploy.sh <sha>` (pull → migrate → up → `/health`, rollback without migrating, so a migration must stay compatible with the previous release), `.env.prod.example`, and `egress.sh` (blocks the containers from the LAN). How production was set up (accounts, Cloudflare, the notebook, GitHub) is recorded in `docs/SETUP_PRODUCAO.md` (pt-BR).
 
 ## Security conventions (D36, D37)
 - No credential or secret is ever committed, including dev/CI ones: compose reads them from the git-ignored `.env`, CI's throwaway Postgres uses trust auth, and CI generates a per-run `SECRET_KEY`. gitleaks runs in pre-commit and CI.
