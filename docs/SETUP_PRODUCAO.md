@@ -195,7 +195,7 @@ Cloudflare injetam scripts na página.
 No `.env` do notebook (copiado à mão, como os outros):
 
 - `ADMIN_EMAILS=voce@exemplo.com` — e-mails separados por vírgula. Além de estar na lista, a conta precisa ter plano `admin` (`python -m mentor set-plan EMAIL admin`). Lista vazia = ninguém entra (`/admin` responde 404).
-- `AI_PRICES={"gemini-2.5-flash": {"input": 0.30, "output": 2.50}}` — JSON, dólares por milhão de tokens (a saída já inclui o raciocínio). Confira os valores na tabela de preços do Google. Sem preço para um modelo, o painel mostra só tokens e marca o total com `*`.
+- `AI_PRICES={"gemini-3.8-flash": {"input": 0.0, "output": 0.0}}` — JSON, dólares por milhão de tokens (a saída já inclui o raciocínio); troque os zeros pelos valores da tabela de preços do Google. A chave é o nome exato do modelo em uso (`GEMINI_MODEL`, padrão `gemini-3.8-flash`); se houver `GEMINI_FALLBACK_MODEL` (padrão `gemini-3.7-flash`), ponha um preço para ele também. Sem preço para um modelo, o painel mostra só tokens e marca o total com `*`.
 
 ## 4. O notebook
 
