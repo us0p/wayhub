@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from mentor.ai import usage
 from mentor.ai.bundle import AI
 from mentor.ai.errors import describe
 from mentor.auth.models import User
@@ -100,6 +101,7 @@ async def generate(db: AsyncSession, ai: AI, cv_id: uuid.UUID, today: date | Non
     )
     user = await db.get(User, cv.user_id)
     assert job is not None and user is not None
+    usage.bind(user.id, "cv")
     language = cv.language
     try:
         facts = Facts(await profile_service.snapshot(db, user))

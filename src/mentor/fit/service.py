@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from mentor.ai import usage
 from mentor.ai.bundle import AI
 from mentor.ai.errors import describe
 from mentor.auth.models import User
@@ -77,6 +78,7 @@ async def analyze(db: AsyncSession, ai: AI, job_id: uuid.UUID, today: date | Non
         return
     user = await db.get(User, job.user_id)
     assert user is not None
+    usage.bind(user.id, "fit")
     await request(db, job_id, user.id)
     await db.commit()
 
