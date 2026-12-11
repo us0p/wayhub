@@ -327,6 +327,8 @@ sudo -u deploy nano /opt/mentor/.env
 ```
    O `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` são do cliente `mentor-prd-web` (seção 2), o
    `GEMINI_API_KEY` da seção 1.2. Deixe `MENTOR_TAG=` vazio: o primeiro deploy preenche.
+   Opcional: `GEMINI_MAX_OUTPUT_TOKENS` (padrão 32768) limita o que uma chamada ao modelo pode
+   escrever, raciocínio incluído; só precisa mudar se alguma resposta legítima for cortada.
 
 ---
 

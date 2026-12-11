@@ -6,6 +6,7 @@ stores the result.
 (a worker restart) does no harm.
 """
 
+import asyncio
 import logging
 import uuid
 from dataclasses import dataclass
@@ -38,6 +39,10 @@ log = logging.getLogger(__name__)
 MIN_TEXT_CHARS = 200  # shorter than this, pasted text is not a whole posting
 MAX_TEXT_CHARS = 50_000
 MAX_URL_CHARS = 2000
+# The whole reading (download or transcription + extraction), model retries and fallback
+# included. Past it the posting is `failed` and the user can try again; without it one stuck
+# source holds the single worker slot (D88) and every task queued behind it.
+PROCESS_DEADLINE_SECONDS = 300.0
 MAX_IMAGES = 5
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/webp"})
@@ -129,11 +134,12 @@ async def process(db: AsyncSession, ai: AI, job_id: uuid.UUID) -> None:
     job.status = JobStatus.PROCESSING
     await db.commit()
     try:
-        if job.source_text is None:
-            job.source_text = await sources.read(db, ai, job)
-        parsed = await ai.chat.structured(ParsedJob).ainvoke(
-            prompts.extract_messages(job.source_text)
-        )
+        async with asyncio.timeout(PROCESS_DEADLINE_SECONDS):
+            if job.source_text is None:
+                job.source_text = await sources.read(db, ai, job)
+            parsed = await ai.chat.structured(ParsedJob).ainvoke(
+                prompts.extract_messages(job.source_text)
+            )
         _store(db, job, parsed)
     except NeedsManualError as exc:
         job.status, job.status_reason = JobStatus.NEEDS_MANUAL, exc.reason
