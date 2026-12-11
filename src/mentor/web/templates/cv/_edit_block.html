@@ -52,7 +52,7 @@
 
 <section id="cv-block-{{ key | replace('.', '-') }}" hx-target="this" hx-swap="outerHTML"
          aria-labelledby="cv-block-{{ key | replace('.', '-') }}-title"
-         class="rounded-[var(--radius-card)] bg-surface p-4 shadow-sm ring-1 ring-moss/40 md:p-5">
+         class="fade-in rounded-[var(--radius-card)] bg-surface p-4 shadow-sm ring-1 ring-moss/40 md:p-5">
   {% set title_id = "cv-block-" ~ (key | replace(".", "-")) ~ "-title" %}
   {% if key == "headline" %}
   <h2 id="{{ title_id }}" class="mb-3 text-sm font-semibold uppercase tracking-wide text-taupe-strong">{{ _("Título") }}</h2>

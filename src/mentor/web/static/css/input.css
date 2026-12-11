@@ -61,10 +61,15 @@
   .tip:hover::after, .tip:focus::after {
     visibility: visible; opacity: 1; translate: -50% 0; transition-delay: 0s;
   }
-  .tip[data-tip-align="start"]::after { left: -0.25rem; translate: 0 4px; }
   .tip[data-tip-align="end"]::after { left: auto; right: -0.25rem; translate: 0 4px; }
-  .tip[data-tip-align="start"]:hover::after, .tip[data-tip-align="start"]:focus::after,
   .tip[data-tip-align="end"]:hover::after, .tip[data-tip-align="end"]:focus::after { translate: 0 0; }
+  /* "row": the text starts at the left edge of the (relative) row the icon sits in and is at
+     most as wide as it, so an icon far along a heading on a phone cannot push it off screen. */
+  .tip[data-tip-align="row"] { position: static; }
+  .tip[data-tip-align="row"]::after {
+    left: 0; right: auto; max-width: min(22rem, 100%); bottom: calc(100% + 0.25rem); translate: 0 4px;
+  }
+  .tip[data-tip-align="row"]:hover::after, .tip[data-tip-align="row"]:focus::after { translate: 0 0; }
   /* "card": the text spans the card the icon sits in (the card is `relative`), so it can
      never run off a narrow phone screen. */
   .tip[data-tip-align="card"] { position: static; }
@@ -102,6 +107,16 @@
   /* A "live" dot that breathes, for statuses that are up. */
   .pulse-dot { animation: breathe 2.4s ease-in-out infinite; }
 
+  /* Content that htmx swaps in (a new chat bubble, a saved profile card, an edited CV block)
+     fades up instead of popping: htmx puts `htmx-added` on it for a moment after the swap. */
+  .fade-in { transition: opacity .28s ease, transform .28s ease; }
+  .fade-in.htmx-added { opacity: 0; transform: translateY(8px); }
+
+  /* "Working on it": a bar that sweeps back and forth, for waits of unknown length. */
+  .indeterminate { @apply relative h-1.5 overflow-hidden rounded-full bg-moss/40; }
+  .indeterminate::after { content: ""; @apply absolute inset-y-0 w-1/3 rounded-full bg-sage;
+    animation: sweep 1.3s ease-in-out infinite; }
+
   /* Confirmation modal and toast fade in. */
   dialog[open] { animation: pop .2s cubic-bezier(.2, .7, .2, 1); }
   dialog[open]::backdrop { animation: fade .2s ease; }
@@ -114,6 +129,7 @@
 @keyframes ring { from { stroke-dashoffset: 163.4; } }
 @keyframes breathe { 50% { opacity: .45; } }
 @keyframes fade { from { opacity: 0; } }
+@keyframes sweep { from { left: -33%; } to { left: 100%; } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 
 /* Moving from page to page cross-fades instead of flashing white (browsers without support

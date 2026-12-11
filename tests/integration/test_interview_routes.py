@@ -67,6 +67,9 @@ async def test_page_greets_and_loads_the_sse_extension_with_sri(
     assert re.search(r'htmx-ext-sse@[\d.]+/sse\.js"\s+integrity="sha384-', page.text)
     assert 'name="texto"' in page.text
     assert "Perfil 0%" in page.text
+    # The pause button says what it does, and new bubbles fade in when htmx swaps them.
+    assert 'data-tip="Pausa a entrevista' in page.text
+    assert 'class="fade-in mr-auto' in page.text
 
 
 async def test_posting_a_turn_returns_the_bubble_and_a_streaming_placeholder(

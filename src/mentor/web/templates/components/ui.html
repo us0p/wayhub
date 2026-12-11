@@ -1,7 +1,11 @@
 {# Small shared UI pieces; import with `{% from "components/ui.html" import help %}`. #}
 
 {# A round "?" that explains a term. It works on hover, keyboard focus and a phone tap (all
-   CSS, see `.tip` in input.css) and its text is also the accessible name, so a screen reader
-   reads it too. `align`: "center" (default), "start"/"end" near a screen edge, or "card"
-   to span the card the icon sits in (the card must be `relative`). #}
-{% macro help(text, align="center") %}<span class="tip" tabindex="0" role="note" aria-label="{{ text }}" data-tip="{{ text }}"{% if align != "center" %} data-tip-align="{{ align }}"{% endif %}><span aria-hidden="true">?</span></span>{% endmacro %}
+   CSS, see `.tip` in input.css). The text is the icon's accessible *description*, not its
+   name, so putting one inside a heading or a column header does not turn the whole
+   heading into a paragraph for a screen reader. `align`: "center" (default); "end" for an icon
+   at the right edge; "row" for an icon in a heading or a row of chips (the row must be
+   `relative`: the text opens at its left edge); "card" to span the card the icon sits in
+   (the card must be `relative`). Never "start": an icon far along a line would push its
+   text off a phone screen. #}
+{% macro help(text, align="center") %}<span class="tip" tabindex="0" role="img" aria-label="{{ _('Ajuda') }}" aria-description="{{ text }}" data-tip="{{ text }}"{% if align != "center" %} data-tip-align="{{ align }}"{% endif %}><span aria-hidden="true">?</span></span>{% endmacro %}

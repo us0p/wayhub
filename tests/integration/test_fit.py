@@ -206,8 +206,9 @@ async def test_each_verdict_badge_comes_with_a_help_tooltip(
         "Não deu para avaliar este item só com os dados do seu perfil.",
     ):
         assert f'data-tip="{hint}"' in page
-    # Every tooltip is reachable by keyboard and carries its text as the accessible name.
-    assert 'class="tip" tabindex="0" role="note" aria-label="' in page
+    # Every tooltip is reachable by keyboard and carries its text as the accessible
+    # description (not the name, so a heading that holds one keeps a short name).
+    assert 'class="tip" tabindex="0" role="img" aria-label="Ajuda" aria-description="' in page
 
 
 async def test_the_prompt_has_the_computed_years_the_requirements_as_data_and_no_contact(

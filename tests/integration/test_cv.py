@@ -459,7 +459,8 @@ async def test_the_page_polls_then_shows_the_cv_and_what_changed(
     assert "every 2s" not in done
     assert "Built REST APIs with Django" in done and "Experience" in done  # English headings
     assert "O que a verificação mudou" in done and "Seu perfil não menciona Kubernetes." in done
-    assert "Led a team of 10 engineers" in done and "Removida" in done
+    assert "Led a team of 10 engineers" in done and "Removida" in done and "Reescrita" in done
+    assert "indeterminate" in waiting  # the sweeping bar while the version is written
     assert f'href="/curriculos/{cv_id}/pdf"' in done and f'href="/curriculos/{cv_id}/docx"' in done
     assert f'href="/curriculos/{cv_id}"' in job_page and "Versão 1" in job_page
     assert "Vaga em inglês" in job_page
