@@ -1,25 +1,19 @@
 {% extends "base.html" %}
-{% from "admin/_parts.html" import tabs, stat, num, count_chart %}
+{% from "admin/_parts.html" import tabs, stat, num, count_chart, period_nav %}
 {% block title %}{{ _("Erros") }} · {{ _("Painel admin") }} · Mentor{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-semibold md:text-3xl">{{ _("Painel admin") }}</h1>
 {{ tabs(admin_tab) }}
 
-<nav aria-label="{{ _('Período') }}" class="mt-6 flex flex-wrap items-center gap-2 text-sm">
-  <span class="text-taupe-strong">{{ _("Período:") }}</span>
-  {% for d in data.periods %}
-  <a href="/admin/erros?dias={{ d }}" {% if d == data.days %}aria-current="page"{% endif %}
-     class="rounded-full px-3 py-1.5 {{ 'bg-ink text-cream' if d == data.days else 'bg-cream text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
-  {% endfor %}
-</nav>
+{{ period_nav(data.days, data.periods, "/admin/erros") }}
 
 <section aria-labelledby="total-h" class="mt-6">
   <h2 id="total-h" class="sr-only">{{ _("Totais") }}</h2>
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-    {{ stat(_("Erros do servidor"), num(data.total)) }}
-    {{ stat(_("Tipos diferentes"), num(data.groups | length)) }}
-    {{ stat(_("Chamadas de IA"), num(data.ai_calls)) }}
-    {{ stat(_("Falhas de IA"), num(data.ai_failures | sum(attribute="count"))) }}
+  <div class="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
+    {{ stat(_("Erros do servidor"), num(data.total), _("Erros inesperados que o servidor não soube tratar. O ideal é zero."), warn=data.total > 0) }}
+    {{ stat(_("Tipos diferentes"), num(data.groups | length), _("Quantos erros distintos (tipo + rota) aconteceram. Um tipo repetido conta uma vez.")) }}
+    {{ stat(_("Chamadas de IA"), num(data.ai_calls), _("Chamadas ao modelo de texto no período, com ou sem falha.")) }}
+    {{ stat(_("Falhas de IA"), num(data.ai_failures | sum(attribute="count")), _("Chamadas ao modelo que deram erro ou estouraram o tempo. Aparecem em Falhas de IA, abaixo.")) }}
   </div>
   <p class="mt-2 text-xs text-taupe-strong">{{ _("Guardamos só o tipo do erro, onde ele aconteceu e a rota; nunca a mensagem, o endereço ou o que a pessoa escreveu. Os registros somem após 90 dias.") }}</p>
 </section>

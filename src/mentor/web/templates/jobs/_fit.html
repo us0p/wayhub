@@ -4,6 +4,7 @@
    also swaps in the requirements and the CV block, whose button depends on the fit (D82).
    It is factual and never blocks anything. #}
 {% import "jobs/_labels.html" as J %}
+{% from "components/ui.html" import help %}
 {% macro redo(label) %}
 <button hx-post="/vagas/{{ job.id }}/compatibilidade" hx-target="#job-fit" hx-swap="outerHTML"
         class="mt-4 inline-flex items-center justify-center rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition active:scale-95">{{ label }}</button>
@@ -11,9 +12,9 @@
 {% macro breakdown(t) %}
 {% if t.partial or t.gap or t.unknown %}
 <ul class="mt-2 flex flex-wrap gap-2 text-xs">
-  {% if t.partial %}<li class="rounded-full px-2.5 py-1 {{ J.verdict_badge.partial }}">{{ ngettext("%(num)s em parte", "%(num)s em parte", t.partial) }}</li>{% endif %}
-  {% if t.gap %}<li class="rounded-full px-2.5 py-1 {{ J.verdict_badge.gap }}">{{ ngettext("%(num)s lacuna", "%(num)s lacunas", t.gap) }}</li>{% endif %}
-  {% if t.unknown %}<li class="rounded-full px-2.5 py-1 {{ J.verdict_badge.unknown }}">{{ ngettext("%(num)s sem informação", "%(num)s sem informação", t.unknown) }}</li>{% endif %}
+  {% if t.partial %}<li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {{ J.verdict_badge.partial }}">{{ ngettext("%(num)s em parte", "%(num)s em parte", t.partial) }}{{ help(J.verdict_help.partial, "start") }}</li>{% endif %}
+  {% if t.gap %}<li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {{ J.verdict_badge.gap }}">{{ ngettext("%(num)s lacuna", "%(num)s lacunas", t.gap) }}{{ help(J.verdict_help.gap, "start") }}</li>{% endif %}
+  {% if t.unknown %}<li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {{ J.verdict_badge.unknown }}">{{ ngettext("%(num)s sem informação", "%(num)s sem informação", t.unknown) }}{{ help(J.verdict_help.unknown, "start") }}</li>{% endif %}
 </ul>
 {% endif %}
 {% endmacro %}

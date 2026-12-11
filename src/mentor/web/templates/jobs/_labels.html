@@ -29,6 +29,13 @@
 {% set verdict = {
   "met": _("Atende"), "partial": _("Em parte"), "gap": _("Lacuna"), "unknown": _("Sem informação"),
 } %}
+{# One line per verdict, shown in a help tooltip next to the badge. #}
+{% set verdict_help = {
+  "met": _("Seu perfil mostra isso com clareza."),
+  "partial": _("Seu perfil mostra parte disso, por exemplo menos anos de experiência do que a vaga pede."),
+  "gap": _("Não vi isso no seu perfil. Se você tem essa experiência, conte na entrevista."),
+  "unknown": _("Não deu para avaliar este item só com os dados do seu perfil."),
+} %}
 {% set verdict_badge = {
   "met": "bg-sage text-ink",
   "partial": "bg-honey text-ink",

@@ -8,7 +8,7 @@
   </h1>
 </header>
 
-<div class="md:grid md:grid-cols-12 md:gap-6">
+<div class="stagger md:grid md:grid-cols-12 md:gap-6">
   <div class="md:col-span-7 lg:col-span-8">
     {% call hero_card() %}
     <div class="flex items-center justify-between gap-4 md:gap-8 md:py-4">
@@ -31,7 +31,7 @@
 
   <section class="md:col-span-5 lg:col-span-4" aria-labelledby="how-it-works">
     <h2 id="how-it-works" class="mb-4 mt-8 text-lg font-semibold md:mt-0 md:sr-only">{{ _("Como funciona") }}</h2>
-    <div class="grid grid-cols-2 gap-4">
+    <div class="stagger grid grid-cols-2 gap-4">
       {% call tint_card("/entrevista", "plain") %}
         <p class="font-semibold">{{ _("Entrevista") }}</p>
         <p class="mt-1 text-xs text-taupe-strong">{{ _("Por voz ou texto") }}</p>

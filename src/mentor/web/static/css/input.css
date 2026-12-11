@@ -26,6 +26,9 @@
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
   body { @apply bg-canvas text-ink font-sans antialiased; }
+  /* One keyboard focus ring for every control (the browser default vanishes on sage/ink). */
+  :focus-visible { outline: 2px solid var(--color-sage-strong); outline-offset: 2px; }
+  .bg-ink :focus-visible, .bg-danger:focus-visible { outline-color: var(--color-honey); }
 }
 
 @layer components {
@@ -40,8 +43,89 @@
   .typing span:nth-child(2) { animation-delay: .2s; }
   .typing span:nth-child(3) { animation-delay: .4s; }
   p:not(:empty) + .typing { display: none; }
+
+  /* Help tooltip (components/ui.html `help`): a round "?" that shows its text on hover, on
+     focus and on a phone tap. Pure CSS, so the strict CSP holds (D37). The text stays
+     visible while the pointer is on it and Escape closes it (static/js/app.js). */
+  .tip { @apply relative inline-flex h-4 w-4 shrink-0 cursor-help items-center justify-center
+    rounded-full bg-moss/60 align-middle text-[0.625rem] font-semibold leading-none text-taupe-strong
+    transition-colors hover:bg-moss focus:bg-moss; }
+  .tip::after {
+    content: attr(data-tip);
+    @apply absolute z-20 w-max max-w-[min(16rem,70vw)] rounded-xl bg-ink px-3 py-2 text-left text-xs
+      font-normal leading-snug whitespace-normal text-cream shadow-lg;
+    bottom: calc(100% + 0.5rem); left: 50%; translate: -50% 4px;
+    visibility: hidden; opacity: 0;
+    transition: opacity .15s ease, translate .15s ease, visibility 0s linear .15s;
+  }
+  .tip:hover::after, .tip:focus::after {
+    visibility: visible; opacity: 1; translate: -50% 0; transition-delay: 0s;
+  }
+  .tip[data-tip-align="start"]::after { left: -0.25rem; translate: 0 4px; }
+  .tip[data-tip-align="end"]::after { left: auto; right: -0.25rem; translate: 0 4px; }
+  .tip[data-tip-align="start"]:hover::after, .tip[data-tip-align="start"]:focus::after,
+  .tip[data-tip-align="end"]:hover::after, .tip[data-tip-align="end"]:focus::after { translate: 0 0; }
+  /* "card": the text spans the card the icon sits in (the card is `relative`), so it can
+     never run off a narrow phone screen. */
+  .tip[data-tip-align="card"] { position: static; }
+  .tip[data-tip-align="card"]::after {
+    left: 0.75rem; right: 0.75rem; width: auto; max-width: none; bottom: calc(100% - 0.25rem);
+    translate: 0 4px;
+  }
+  .tip[data-tip-align="card"]:hover::after, .tip[data-tip-align="card"]:focus::after { translate: 0 0; }
+
+  /* Entrance: children rise in one after another. Fill mode is `backwards` only, so nothing
+     stays animated afterwards (an animated transform would trap the tooltips' z-index). */
+  .stagger > * { animation: rise .42s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .stagger > :nth-child(2) { animation-delay: 45ms; }
+  .stagger > :nth-child(3) { animation-delay: 90ms; }
+  .stagger > :nth-child(4) { animation-delay: 135ms; }
+  .stagger > :nth-child(5) { animation-delay: 180ms; }
+  .stagger > :nth-child(6) { animation-delay: 225ms; }
+  .stagger > :nth-child(n+7) { animation-delay: 270ms; }
+
+  /* Cards that open something: lift a little under a mouse, press under a finger. */
+  .lift { transition: translate .18s ease, box-shadow .18s ease; }
+  @media (hover: hover) {
+    .lift:hover { translate: 0 -2px; box-shadow: 0 10px 24px -12px rgb(47 47 47 / .35); }
+  }
+
+  /* Daily bars (admin charts): grow from the baseline; a hovered bar stands out. */
+  .bars rect { transform-box: fill-box; transform-origin: bottom; transition: opacity .15s ease;
+    animation: grow .55s cubic-bezier(.2, .7, .2, 1) backwards;
+    animation-delay: calc(sibling-index() * 9ms); }
+  .bars:has(rect:hover) rect:not(:hover) { opacity: .45; }
+
+  /* The progress ring draws itself once (its end value is the stroke-dashoffset attribute). */
+  .ring-draw { animation: ring 0.9s cubic-bezier(.2, .7, .2, 1) backwards; }
+
+  /* A "live" dot that breathes, for statuses that are up. */
+  .pulse-dot { animation: breathe 2.4s ease-in-out infinite; }
+
+  /* Confirmation modal and toast fade in. */
+  dialog[open] { animation: pop .2s cubic-bezier(.2, .7, .2, 1); }
+  dialog[open]::backdrop { animation: fade .2s ease; }
+  #toast:not([hidden]) { animation: pop .22s cubic-bezier(.2, .7, .2, 1); }
 }
 
 @keyframes typing { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes ring { from { stroke-dashoffset: 163.4; } }
+@keyframes breathe { 50% { opacity: .45; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 
-@media (prefers-reduced-motion: reduce) { .typing span { animation: none; } }
+/* Moving from page to page cross-fades instead of flashing white (browsers without support
+   just navigate as before); the top bar keeps its place. */
+@view-transition { navigation: auto; }
+header.sticky { view-transition-name: site-nav; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-delay: 0s !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+  @view-transition { navigation: none; }
+}

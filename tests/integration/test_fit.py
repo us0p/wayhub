@@ -189,6 +189,27 @@ async def test_each_requirement_gets_a_verdict_backed_by_profile_facts(
     assert items["Django"].message == "Seu perfil não menciona Django."
 
 
+async def test_each_verdict_badge_comes_with_a_help_tooltip(
+    client: AsyncClient, db: AsyncSession, fake_ai: FakeAI
+) -> None:
+    user = await _user(client, db)
+    await _profile(db, fake_ai, user)
+    job = await _job(db, user, REQUIREMENTS)
+    fake_ai.chat.script_for(FitJudgement, JUDGEMENT)
+    await service.analyze(db, fake_ai, job.id, today=TODAY)
+
+    page = (await client.get(f"/vagas/{job.id}")).text
+
+    for hint in (
+        "Seu perfil mostra isso com clareza.",
+        "Não vi isso no seu perfil. Se você tem essa experiência, conte na entrevista.",
+        "Não deu para avaliar este item só com os dados do seu perfil.",
+    ):
+        assert f'data-tip="{hint}"' in page
+    # Every tooltip is reachable by keyboard and carries its text as the accessible name.
+    assert 'class="tip" tabindex="0" role="note" aria-label="' in page
+
+
 async def test_the_prompt_has_the_computed_years_the_requirements_as_data_and_no_contact(
     client: AsyncClient, db: AsyncSession, fake_ai: FakeAI
 ) -> None:
