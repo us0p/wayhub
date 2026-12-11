@@ -95,6 +95,12 @@
     .lift:hover { translate: 0 -2px; box-shadow: 0 10px 24px -12px rgb(47 47 47 / .35); }
   }
 
+  /* Login's decorative circles: fade in one after another, then drift slowly for ever. Each
+     circle sets its own --dx/--dy (how far it drifts), --dur (one trip) and --d (its delay). */
+  .orb { animation: fade 1.6s ease-out var(--d, 0s) backwards,
+      drift var(--dur, 20s) ease-in-out calc(var(--d, 0s) + 1.6s) infinite; }
+  .stagger-item { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; }
+
   /* Daily bars (admin charts): grow from the baseline; a hovered bar stands out. */
   .bars rect { transform-box: fill-box; transform-origin: bottom; transition: opacity .15s ease;
     animation: grow .55s cubic-bezier(.2, .7, .2, 1) backwards;
@@ -130,6 +136,7 @@
 @keyframes breathe { 50% { opacity: .45; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes sweep { from { left: -33%; } to { left: 100%; } }
+@keyframes drift { 50% { translate: var(--dx, -16px) var(--dy, 20px); scale: 1.07; } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 
 /* Moving from page to page cross-fades instead of flashing white (browsers without support
