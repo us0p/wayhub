@@ -7,8 +7,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
 
-from mentor import health, logs, worker
+from mentor import app_errors, health, logs, worker
 from mentor.account import routes as account_routes
+from mentor.admin import routes as admin_routes
 from mentor.agents.checkpoint import close_checkpointer, get_checkpointer
 from mentor.ai.ports import AIConfigurationError
 from mentor.ai.registry import check_google_credentials
@@ -80,7 +81,10 @@ def create_app() -> FastAPI:
     app.include_router(profile_routes.router)
     app.include_router(jobs_routes.router)
     app.include_router(cv_routes.router)
+    app.include_router(admin_routes.router)
     app.include_router(web_routes.router)
+
+    app.add_exception_handler(Exception, app_errors.handle)  # unhandled errors (D96)
 
     @app.exception_handler(LoginRequiredError)
     async def _login_required(request: Request, exc: LoginRequiredError) -> Response:

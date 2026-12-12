@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mentor.ai import usage
 from mentor.ai.bundle import AI
 from mentor.ai.errors import describe
 from mentor.auth.models import User
@@ -131,6 +132,7 @@ async def process(db: AsyncSession, ai: AI, job_id: uuid.UUID) -> None:
     job = await db.get(JobPosting, job_id, populate_existing=True)
     if job is None or job.status not in (JobStatus.QUEUED, JobStatus.PROCESSING):
         return  # deleted meanwhile, or already done
+    usage.bind(job.user_id, "job_import")
     job.status = JobStatus.PROCESSING
     await db.commit()
     try:

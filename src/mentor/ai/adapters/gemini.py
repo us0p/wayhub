@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from mentor.ai.embeddings import NormalizedEmbeddings
 from mentor.ai.ports import AIConfigurationError, Effort
+from mentor.ai.usage import UsageHandler
 from mentor.settings import Settings
 
 TIMEOUT_SECONDS = 30.0  # per attempt
@@ -56,6 +57,7 @@ class GeminiChatModels:
                 max_output_tokens=self._max_output_tokens,
                 max_retries=ATTEMPTS,
                 timeout=TIMEOUT_SECONDS,
+                callbacks=[UsageHandler(model=name)],  # one row per call, fallback included (D95)
                 **self._credentials,
             )
         return self._cache[key]

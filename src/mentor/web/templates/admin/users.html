@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "admin/_parts.html" import tabs %}
+{% block title %}{{ _("Usuários") }} · {{ _("Painel admin") }} · Mentor{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold md:text-3xl">{{ _("Painel admin") }}</h1>
+{{ tabs(admin_tab) }}
+
+<form method="get" action="/admin/usuarios" class="mt-6 flex gap-2" role="search">
+  <label for="q" class="sr-only">{{ _("Buscar por nome ou e-mail") }}</label>
+  <input id="q" name="q" type="search" value="{{ data.query }}" maxlength="100" placeholder="{{ _('Buscar por nome ou e-mail') }}"
+         class="min-w-0 flex-1 rounded-full border border-moss bg-surface px-5 py-2.5 text-sm">
+  <button class="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-cream">{{ _("Buscar") }}</button>
+</form>
+<p class="mt-3 text-sm text-taupe-strong">{{ _("Total: %(n)s", n=data.total) }}</p>
+
+{% if data.rows %}
+<ul class="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+  {% for row in data.rows %}
+  <li>
+    <a href="/admin/usuarios/{{ row.user.id }}" class="block h-full rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40 transition active:scale-[.98]">
+      <div class="flex items-start justify-between gap-3">
+        <p class="min-w-0 truncate font-semibold">{{ row.user.name }}</p>
+        <span class="shrink-0 rounded-full bg-cream px-2.5 py-1 text-xs text-taupe-strong">{{ row.user.plan.value }}</span>
+      </div>
+      <p class="mt-1 truncate text-sm text-taupe-strong">{{ row.user.email }}</p>
+      <p class="mt-2 text-xs text-taupe-strong">
+        {{ _("Criado em %(d)s", d=row.user.created_at | local_date) }} ·
+        {% if row.last_seen %}{{ _("visto em %(d)s", d=row.last_seen | local_date) }}{% else %}{{ _("nunca visto") }}{% endif %}
+      </p>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% if data.pages > 1 %}
+<nav aria-label="{{ _('Páginas') }}" class="mt-6 flex items-center justify-between text-sm">
+  {% if data.page > 1 %}<a class="underline underline-offset-4" href="/admin/usuarios?{{ {'q': data.query, 'page': data.page - 1} | urlencode }}">{{ _("Anterior") }}</a>{% else %}<span></span>{% endif %}
+  <span class="text-taupe-strong">{{ _("Página %(p)s de %(n)s", p=data.page, n=data.pages) }}</span>
+  {% if data.page < data.pages %}<a class="underline underline-offset-4" href="/admin/usuarios?{{ {'q': data.query, 'page': data.page + 1} | urlencode }}">{{ _("Próxima") }}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="mt-4 rounded-[var(--radius-card)] bg-cream p-6">
+  <p class="font-semibold">{{ _("Nenhum usuário encontrado") }}</p>
+</div>
+{% endif %}
+{% endblock %}
