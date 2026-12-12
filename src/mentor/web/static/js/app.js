@@ -14,6 +14,13 @@ document.addEventListener("keydown", (event) => {
   button.click();
 });
 
+// Help tooltips (`.tip`, templates/components/ui.html): Escape closes the one in focus.
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && document.activeElement?.classList.contains("tip")) {
+    document.activeElement.blur();
+  }
+});
+
 // Interview attachments (D92): a paste that would push the message past the field's limit
 // becomes an attachment chip instead of being cut, so a whole CV or LinkedIn section can be
 // sent; the user can still type a short message next to it. One per message. The strings

@@ -104,6 +104,22 @@ async def test_costs_page_without_prices_shows_tokens_only(
 
 
 @pytest.mark.usefixtures("admin_with_prices")
+async def test_costs_page_explains_its_terms_and_marks_the_chosen_period(
+    client: AsyncClient,
+) -> None:
+    await login_and_consent(client, ADMIN, plan="admin")
+
+    page = (await client.get("/admin/custos?dias=7")).text
+
+    # Each figure carries a tooltip, so a reader who does not know what a token is can find out.
+    assert page.count('class="tip"') >= 8
+    assert 'data-tip="Texto enviado ao modelo' in page
+    # The picked period is the current page of the segmented control.
+    assert 'aria-current="page"' in page
+    assert page.index("7 dias") < page.index("30 dias")
+
+
+@pytest.mark.usefixtures("admin_with_prices")
 async def test_costs_page_is_admin_only(client: AsyncClient) -> None:
     await login_and_consent(client, "free@example.com", plan="free")
 

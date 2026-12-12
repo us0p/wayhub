@@ -4,16 +4,17 @@
    also swaps in the requirements and the CV block, whose button depends on the fit (D82).
    It is factual and never blocks anything. #}
 {% import "jobs/_labels.html" as J %}
+{% from "components/ui.html" import help %}
 {% macro redo(label) %}
 <button hx-post="/vagas/{{ job.id }}/compatibilidade" hx-target="#job-fit" hx-swap="outerHTML"
         class="mt-4 inline-flex items-center justify-center rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition active:scale-95">{{ label }}</button>
 {% endmacro %}
 {% macro breakdown(t) %}
 {% if t.partial or t.gap or t.unknown %}
-<ul class="mt-2 flex flex-wrap gap-2 text-xs">
-  {% if t.partial %}<li class="rounded-full px-2.5 py-1 {{ J.verdict_badge.partial }}">{{ ngettext("%(num)s em parte", "%(num)s em parte", t.partial) }}</li>{% endif %}
-  {% if t.gap %}<li class="rounded-full px-2.5 py-1 {{ J.verdict_badge.gap }}">{{ ngettext("%(num)s lacuna", "%(num)s lacunas", t.gap) }}</li>{% endif %}
-  {% if t.unknown %}<li class="rounded-full px-2.5 py-1 {{ J.verdict_badge.unknown }}">{{ ngettext("%(num)s sem informação", "%(num)s sem informação", t.unknown) }}</li>{% endif %}
+<ul class="relative mt-2 flex flex-wrap gap-2 text-xs">
+  {% if t.partial %}<li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {{ J.verdict_badge.partial }}">{{ ngettext("%(num)s em parte", "%(num)s em parte", t.partial) }}{{ help(J.verdict_help.partial, "row") }}</li>{% endif %}
+  {% if t.gap %}<li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {{ J.verdict_badge.gap }}">{{ ngettext("%(num)s lacuna", "%(num)s lacunas", t.gap) }}{{ help(J.verdict_help.gap, "row") }}</li>{% endif %}
+  {% if t.unknown %}<li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {{ J.verdict_badge.unknown }}">{{ ngettext("%(num)s sem informação", "%(num)s sem informação", t.unknown) }}{{ help(J.verdict_help.unknown, "row") }}</li>{% endif %}
 </ul>
 {% endif %}
 {% endmacro %}
@@ -26,13 +27,18 @@
     <span class="h-3 w-3 shrink-0 animate-pulse rounded-full bg-sage" aria-hidden="true"></span>
     <p class="text-sm">{{ _("Comparando a vaga com o seu perfil…") }}</p>
   </div>
+  <div class="indeterminate mt-3" aria-hidden="true"></div>
   {% elif fit.stuck or report.status == "failed" %}
   <p role="status" class="mt-3 text-sm">{{ _("Não consegui comparar a vaga com o seu perfil agora.") }}</p>
   {{ redo(_("Tentar de novo")) }}
   {% elif report.status == "no_profile" %}
   <p class="mt-3 text-sm">{{ _("Para comparar a vaga com você, preciso conhecer o seu perfil. Conte sobre você na entrevista com a Mari.") }}</p>
   {% if fit.stale %}
+  {% if fit.cooling %}
+  <p role="note" class="mt-4 text-sm text-taupe-strong">{{ _("Você poderá comparar de novo em alguns minutos.") }}</p>
+  {% else %}
   {{ redo(_("Comparar com meu perfil")) }}
+  {% endif %}
   {% else %}
   <a href="/entrevista" class="mt-4 inline-flex items-center justify-center rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition active:scale-95">{{ _("Começar entrevista") }}</a>
   {% endif %}
@@ -57,7 +63,11 @@
   {% endif %}
   {% if fit.stale %}
   <p role="note" class="mt-4 text-sm text-taupe-strong">{{ _("Seu perfil mudou desde esta análise.") }}</p>
+  {% if fit.cooling %}
+  <p role="note" class="mt-2 text-sm text-taupe-strong">{{ _("Você poderá refazer a análise em alguns minutos.") }}</p>
+  {% else %}
   {{ redo(_("Refazer análise")) }}
+  {% endif %}
   {% endif %}
   <p class="mt-4 text-xs text-taupe-strong">{{ _("É só um aviso: quem decide se vale se candidatar é você.") }}</p>
   {% endif %}

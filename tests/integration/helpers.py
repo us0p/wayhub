@@ -5,7 +5,11 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
+import pytest
 from httpx import AsyncClient, Response
+from langchain_core.runnables import RunnableLambda
+
+from mentor.ai.adapters.fake import FakeAI
 
 
 def csrf_from(html: str) -> str:
@@ -123,3 +127,12 @@ def events(received: list[dict[str, Any] | bytes], kind: str | None = None) -> l
 
 def has_event(kind: str) -> Callable[[list[dict[str, Any] | bytes]], bool]:
     return lambda received: bool(events(received, kind))
+
+
+def hang_forever(fake_ai: FakeAI, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make every structured model call wait forever: a provider that never answers."""
+
+    async def never(_: Any) -> None:
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr(fake_ai.chat, "structured", lambda schema, **_: RunnableLambda(never))

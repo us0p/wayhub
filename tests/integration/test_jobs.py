@@ -22,7 +22,7 @@ from mentor.jobs.queue import get_job_queue
 from mentor.jobs.schemas import ParsedJob
 from mentor.quotas.models import QuotaKind, UsageEvent
 
-from .helpers import csrf_from, login_and_consent
+from .helpers import csrf_from, hang_forever, login_and_consent
 
 POSTING = (
     "Desenvolvedora Python Sênior na Acme. Trabalho remoto. Requisitos: 5 anos de experiência "
@@ -302,6 +302,26 @@ async def test_a_provider_failure_marks_the_job_failed(
     assert job.status is JobStatus.FAILED
     assert "Importar de novo" in (await client.get(f"/vagas/{job.id}")).text
     assert "job import failed" in caplog.text and "posting's words" not in caplog.text  # D58
+
+
+async def test_a_model_call_that_never_returns_ends_the_import_as_failed(
+    client: AsyncClient,
+    db: AsyncSession,
+    queue: RecordingQueue,
+    fake_ai: FakeAI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user = await _user(client, db)
+    await _submit(client, POSTING)
+    [job] = await _jobs(db, user)
+    monkeypatch.setattr(service, "PROCESS_DEADLINE_SECONDS", 0.2)
+    hang_forever(fake_ai, monkeypatch)
+
+    await service.process(db, fake_ai, job.id)  # returns, instead of holding the worker
+
+    [job] = await _jobs(db, user)
+    assert job.status is JobStatus.FAILED
+    assert "Importar de novo" in (await client.get(f"/vagas/{job.id}")).text
 
 
 async def test_processing_twice_does_nothing_the_second_time(

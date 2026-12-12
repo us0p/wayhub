@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mentor.auth import routes as auth_routes
 from mentor.auth.models import Consent, Plan, User, UserSession
 from mentor.auth.sessions import SESSION_TTL, SLIDE_EVERY, now
+from mentor.settings import get_settings
 
 from .helpers import csrf_from, login, login_and_consent
 
@@ -18,6 +19,31 @@ async def test_anonymous_page_redirects_to_login_with_next(client: AsyncClient) 
 
     assert response.status_code == 303
     assert response.headers["location"] == "/entrar?next=%2Fperfil"
+
+
+async def test_login_page_shows_the_google_button_with_its_logo_in_both_states(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    google_g = 'fill="#FFC107"'  # the "G" is drawn in the brand colours; this is its yellow arc
+    try:
+        # Not set up (a dev or test environment): the same button, switched off, with a reason.
+        monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+        monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+        get_settings.cache_clear()
+        off = (await client.get("/entrar")).text
+        assert google_g in off and "Entrar com Google" in off
+        assert 'type="button" disabled' in off and "ainda não configurado" in off
+        assert 'href="/auth/google' not in off
+
+        # Set up: a real link, still with the logo.
+        monkeypatch.setenv("GOOGLE_CLIENT_ID", "id")
+        monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "secret")
+        get_settings.cache_clear()
+        on = (await client.get("/entrar")).text
+        assert google_g in on and 'href="/auth/google?next=' in on
+        assert "ainda não configurado" not in on
+    finally:
+        get_settings.cache_clear()
 
 
 async def test_anonymous_htmx_request_gets_hx_redirect(client: AsyncClient) -> None:
