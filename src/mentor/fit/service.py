@@ -7,6 +7,7 @@ checked: a "met" or "partial" must point to real facts of this profile, or it be
 "unknown" with no message. The result never blocks anything (D13).
 """
 
+import asyncio
 import hashlib
 import logging
 import uuid
@@ -33,6 +34,12 @@ log = logging.getLogger(__name__)
 
 # A report still pending after this long was lost (a worker restart): the page offers to retry.
 STUCK_AFTER = timedelta(minutes=3)
+# The model call (retries and fallback included) must end before the page calls the report
+# lost: past this it is `failed` and the retry button is the honest answer.
+ANALYSIS_DEADLINE_SECONDS = 170.0
+# Asking again after a profile change is not metered (D80), so it is spaced out instead: one
+# analysis per posting in this window, however often the profile is edited (F-19).
+REDO_COOLDOWN = timedelta(minutes=5)
 
 
 def now() -> datetime:
@@ -97,7 +104,8 @@ async def analyze(db: AsyncSession, ai: AI, job_id: uuid.UUID, today: date | Non
             years.render(snap, today or date.today()),
         )
         try:
-            judgement = await ai.chat.structured(FitJudgement).ainvoke(messages)
+            async with asyncio.timeout(ANALYSIS_DEADLINE_SECONDS):
+                judgement = await ai.chat.structured(FitJudgement).ainvoke(messages)
         except Exception as exc:
             await db.rollback()
             log.warning("fit analysis failed (prompt %s): %s", prompts.VERSION, describe(exc))
@@ -161,12 +169,13 @@ class FitView:
     stuck: bool  # lost on the way: offer a retry
     stale: bool  # the profile changed since: offer to redo it
     interview_complete: bool
+    cooling: bool = False  # stale, but the last analysis is too recent to redo (REDO_COOLDOWN)
 
     @property
     def can_request(self) -> bool:
         if self.report is None or self.stuck:
             return self.stuck
-        return self.report.status is FitStatus.FAILED or self.stale
+        return self.report.status is FitStatus.FAILED or (self.stale and not self.cooling)
 
     def verdicts(self) -> dict[uuid.UUID, FitItem]:
         if self.report is None or self.report.status is not FitStatus.READY:
@@ -196,10 +205,14 @@ async def view(db: AsyncSession, user: User, job: JobPosting) -> FitView:
     stale = False
     if not pending and report.status is not FitStatus.FAILED:
         stale = report.profile_digest != digest(await profile_service.snapshot(db, user))
+    cooling = (
+        stale and report.finished_at is not None and current - report.finished_at < REDO_COOLDOWN
+    )
     return FitView(
         report,
         waiting=pending and not stuck,
         stuck=stuck,
         stale=stale,
         interview_complete=await store.has_completed_interview(db, user),
+        cooling=cooling,
     )

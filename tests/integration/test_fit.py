@@ -31,7 +31,7 @@ from mentor.jobs.queue import get_job_queue
 from mentor.profile import skills
 from mentor.profile.models import Experience, Language, Profile, UserSkill
 
-from .helpers import csrf_from, login_and_consent
+from .helpers import csrf_from, hang_forever, login_and_consent
 
 TODAY = date(2026, 10, 11)
 
@@ -329,6 +329,27 @@ async def test_a_provider_failure_is_a_failed_report_logged_without_content(
     assert f'hx-get="/vagas/{job.id}/compatibilidade" hx-trigger="every 2s"' in retry.text
 
 
+async def test_a_model_call_that_never_returns_fails_the_analysis(
+    client: AsyncClient,
+    db: AsyncSession,
+    fake_ai: FakeAI,
+    queue: RecordingQueue,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user = await _user(client, db)
+    await _profile(db, fake_ai, user)
+    job = await _job(db, user, REQUIREMENTS)
+    job_id = job.id
+    monkeypatch.setattr(service, "ANALYSIS_DEADLINE_SECONDS", 0.2)
+    hang_forever(fake_ai, monkeypatch)
+
+    await service.analyze(db, fake_ai, job_id, today=TODAY)
+
+    job = await db.get(JobPosting, job_id, populate_existing=True)
+    assert job is not None
+    assert (await _report(db, job)).status is FitStatus.FAILED  # the retry button, not "lost"
+
+
 async def test_analyzing_again_replaces_the_verdicts(
     client: AsyncClient, db: AsyncSession, fake_ai: FakeAI
 ) -> None:
@@ -427,6 +448,16 @@ async def test_a_changed_profile_offers_to_redo_the_analysis(
     assert "Refazer análise" not in (await client.get(f"/vagas/{job.id}")).text
 
     db.add(Language(user_id=user.id, language="Espanhol", level="fluente"))
+    await db.commit()
+    # Too soon after the last analysis: the profile changed, but redoing has to wait (F-19).
+    page = (await client.get(f"/vagas/{job.id}")).text
+    assert "Seu perfil mudou desde esta análise." in page and "Refazer análise" not in page
+    assert "Você poderá refazer a análise em alguns minutos." in page
+    await client.post(f"/vagas/{job.id}/compatibilidade", headers=headers)
+    assert queue.fits == []
+
+    report = await _report(db, job)
+    report.finished_at = datetime.now(UTC) - service.REDO_COOLDOWN - timedelta(seconds=1)
     await db.commit()
     page = (await client.get(f"/vagas/{job.id}")).text
     assert "Seu perfil mudou desde esta análise." in page and "Refazer análise" in page
