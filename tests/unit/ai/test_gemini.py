@@ -48,6 +48,16 @@ def test_chat_uses_the_main_model_with_retries_and_falls_back() -> None:
     assert (main.model, backup.model) == ("main", "backup")
     assert main.reasoning_effort == backup.reasoning_effort == "low"  # Gemini thinking_level
     assert (main.max_retries, main.timeout) == (ATTEMPTS, TIMEOUT_SECONDS)
+    assert main.max_output_tokens == backup.max_output_tokens == 32_768  # F-19
+
+
+def test_the_output_ceiling_comes_from_the_settings() -> None:
+    chat = GeminiChatModels(
+        _settings(gemini_max_output_tokens=4096, gemini_fallback_model="")
+    ).chat()
+
+    assert isinstance(chat, ChatGoogleGenerativeAI)
+    assert chat.max_output_tokens == 4096
 
 
 def test_default_effort_leaves_the_thinking_level_to_the_model() -> None:
