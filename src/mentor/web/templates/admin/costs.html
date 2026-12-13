@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "admin/_parts.html" import tabs, stat, num, usd, bar_chart, cost_table %}
+{% block title %}{{ _("Custos de IA") }} · {{ _("Painel admin") }} · Mentor{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold md:text-3xl">{{ _("Painel admin") }}</h1>
+{{ tabs(admin_tab) }}
+
+<nav aria-label="{{ _('Período') }}" class="mt-6 flex flex-wrap items-center gap-2 text-sm">
+  <span class="text-taupe-strong">{{ _("Período:") }}</span>
+  {% for d in data.periods %}
+  <a href="/admin/custos?dias={{ d }}" {% if d == data.days %}aria-current="page"{% endif %}
+     class="rounded-full px-3 py-1.5 {{ 'bg-ink text-cream' if d == data.days else 'bg-cream text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
+  {% endfor %}
+</nav>
+
+{% if not data.prices_set %}
+<p class="mt-4 rounded-[var(--radius-card)] bg-cream p-4 text-sm">{{ _("Sem preços configurados: o painel mostra só tokens. Defina AI_PRICES (JSON, dólares por milhão de tokens) para ver o custo.") }}</p>
+{% endif %}
+
+<section aria-labelledby="total-h" class="mt-6">
+  <h2 id="total-h" class="sr-only">{{ _("Totais") }}</h2>
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    {{ stat(_("Chamadas"), num(data.total.calls)) }}
+    {{ stat(_("Falhas"), num(data.total.failed)) }}
+    {{ stat(_("Tokens de entrada"), num(data.total.input_tokens)) }}
+    {{ stat(_("Tokens de saída"), num(data.total.output_tokens)) }}
+    {{ stat(_("Dos quais raciocínio"), num(data.total.thinking_tokens)) }}
+    {{ stat(_("Custo de texto"), usd(data.total, data.prices_set)) }}
+    {{ stat(_("Latência média"), num(data.total.avg_latency_ms) ~ " ms") }}
+    {{ stat(_("Minutos de voz"), num(data.voice_minutes)) }}
+  </div>
+  <p class="mt-2 text-xs text-taupe-strong">{{ _("Custo = só texto (Gemini). A voz (STT/TTS) é cobrada por tempo e aparece apenas em minutos. * = há modelo sem preço configurado. Chamadas de embeddings não são contadas.") }}</p>
+</section>
+
+<section aria-labelledby="day-h" class="mt-8 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 id="day-h" class="font-semibold">{{ _("Tokens por dia") }}</h2>
+  {{ bar_chart(data.by_day, _("Tokens por dia")) }}
+  <p class="mt-1 flex justify-between text-xs text-taupe-strong"><span>{{ data.by_day[0].key }}</span><span>{{ data.by_day[-1].key }}</span></p>
+</section>
+
+<div class="mt-8 grid gap-3 lg:grid-cols-2">
+  {{ cost_table(_("Por funcionalidade"), data.by_feature, data.prices_set, _("Funcionalidade")) }}
+  {{ cost_table(_("Por modelo"), data.by_model, data.prices_set, _("Modelo")) }}
+</div>
+
+<div class="mt-3">
+  <section class="rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+    <h2 class="font-semibold">{{ _("Quem mais usou") }}</h2>
+    {% if data.top_users %}
+    <ul class="mt-3 divide-y divide-moss/30 text-sm">
+      {% for u in data.top_users %}
+      <li class="flex items-center justify-between gap-3 py-2">
+        {% if u.user_id %}<a href="/admin/usuarios/{{ u.user_id }}" class="min-w-0 truncate underline underline-offset-4">{{ u.email or u.user_id }}</a>
+        {% else %}<span class="text-taupe-strong">{{ _("Conta removida ou sem usuário") }}</span>{% endif %}
+        <span class="shrink-0 text-right">{{ num(u.row.calls) }} {{ _("chamadas") }} · {{ num(u.row.tokens) }} tokens · {{ usd(u.row, data.prices_set) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-3 text-sm text-taupe-strong">{{ _("Nada no período") }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

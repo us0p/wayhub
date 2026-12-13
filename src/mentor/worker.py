@@ -24,7 +24,12 @@ JOBS_QUEUE = "jobs"
 # importing this module (the web app does) never needs the database.
 app = procrastinate.App(
     connector=procrastinate.PsycopgConnector(),
-    import_paths=["mentor.jobs.tasks", "mentor.fit.tasks", "mentor.cv.tasks"],
+    import_paths=[
+        "mentor.jobs.tasks",
+        "mentor.fit.tasks",
+        "mentor.cv.tasks",
+        "mentor.admin.tasks",
+    ],
 )
 
 

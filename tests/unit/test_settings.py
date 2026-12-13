@@ -96,3 +96,35 @@ async def test_dev_login_route_does_not_exist_in_prod(monkeypatch: pytest.Monkey
 @pytest.mark.usefixtures("fresh_settings")
 async def test_dev_login_route_exists_in_test_env() -> None:
     assert await _status("/auth/dev-login") == 200
+
+
+def test_admin_emails_are_split_and_lowercased(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ADMIN_EMAILS", " Ana@Example.com, ,boss@example.com ")
+
+    settings = Settings(_env_file=None, database_url=DB, secret_key=VALID_KEY)  # type: ignore[call-arg]
+
+    assert settings.admin_emails == ["ana@example.com", "boss@example.com"]
+
+
+def test_admin_emails_default_to_nobody(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ADMIN_EMAILS", raising=False)
+
+    settings = Settings(_env_file=None, database_url=DB, secret_key=VALID_KEY)  # type: ignore[call-arg]
+
+    assert settings.admin_emails == []
+
+
+def test_ai_prices_are_read_as_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AI_PRICES", '{"gemini-x": {"input": 0.3, "output": 2.5}}')
+
+    settings = Settings(_env_file=None, database_url=DB, secret_key=VALID_KEY)  # type: ignore[call-arg]
+
+    assert settings.ai_prices["gemini-x"].output == 2.5
+
+
+def test_ai_prices_default_to_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AI_PRICES", raising=False)
+
+    settings = Settings(_env_file=None, database_url=DB, secret_key=VALID_KEY)  # type: ignore[call-arg]
+
+    assert settings.ai_prices == {}

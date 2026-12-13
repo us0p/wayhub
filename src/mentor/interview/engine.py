@@ -31,6 +31,7 @@ from langgraph.types import StreamMode
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mentor.ai import usage
 from mentor.ai.bundle import AI
 from mentor.ai.errors import describe
 from mentor.auth.models import User
@@ -293,6 +294,7 @@ class InterviewEngine:
         first connection is still open), wait for that reply and replay it; if that stream
         dies, take over. Give up only once its claim would be stale anyway.
         """
+        usage.bind(self.user.id, "interview")
         deadline = time.monotonic() + STALE_REPLY.total_seconds() + WAIT_POLL_SECONDS
         while True:
             existing = await self.db.scalar(

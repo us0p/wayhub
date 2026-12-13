@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "admin/_parts.html" import tabs, stat, num, count_chart %}
+{% block title %}{{ _("Erros") }} · {{ _("Painel admin") }} · Mentor{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold md:text-3xl">{{ _("Painel admin") }}</h1>
+{{ tabs(admin_tab) }}
+
+<nav aria-label="{{ _('Período') }}" class="mt-6 flex flex-wrap items-center gap-2 text-sm">
+  <span class="text-taupe-strong">{{ _("Período:") }}</span>
+  {% for d in data.periods %}
+  <a href="/admin/erros?dias={{ d }}" {% if d == data.days %}aria-current="page"{% endif %}
+     class="rounded-full px-3 py-1.5 {{ 'bg-ink text-cream' if d == data.days else 'bg-cream text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
+  {% endfor %}
+</nav>
+
+<section aria-labelledby="total-h" class="mt-6">
+  <h2 id="total-h" class="sr-only">{{ _("Totais") }}</h2>
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    {{ stat(_("Erros do servidor"), num(data.total)) }}
+    {{ stat(_("Tipos diferentes"), num(data.groups | length)) }}
+    {{ stat(_("Chamadas de IA"), num(data.ai_calls)) }}
+    {{ stat(_("Falhas de IA"), num(data.ai_failures | sum(attribute="count"))) }}
+  </div>
+  <p class="mt-2 text-xs text-taupe-strong">{{ _("Guardamos só o tipo do erro, onde ele aconteceu e a rota; nunca a mensagem, o endereço ou o que a pessoa escreveu. Os registros somem após 90 dias.") }}</p>
+</section>
+
+<section aria-labelledby="day-h" class="mt-8 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 id="day-h" class="font-semibold">{{ _("Erros por dia") }}</h2>
+  {{ count_chart(data.by_day, _("Erros por dia")) }}
+  <p class="mt-1 flex justify-between text-xs text-taupe-strong"><span>{{ data.by_day[0].day }}</span><span>{{ data.by_day[-1].day }}</span></p>
+</section>
+
+<section class="mt-8 min-w-0 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 class="font-semibold">{{ _("Erros mais frequentes") }}</h2>
+  {% if data.groups %}
+  <div class="mt-3 overflow-x-auto">
+    <table class="w-full min-w-[34rem] text-left text-sm">
+      <thead class="text-xs text-taupe-strong">
+        <tr>
+          <th scope="col" class="pb-2 pr-3 font-medium">{{ _("Tipo") }}</th>
+          <th scope="col" class="pb-2 pr-3 font-medium">{{ _("Rota") }}</th>
+          <th scope="col" class="pb-2 pr-3 text-right font-medium">{{ _("Vezes") }}</th>
+          <th scope="col" class="pb-2 pr-3 font-medium">{{ _("Último") }}</th>
+          <th scope="col" class="pb-2 font-medium">{{ _("Onde (último)") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in data.groups %}
+        <tr class="border-t border-moss/30 align-top">
+          <th scope="row" class="py-2 pr-3 font-medium">{{ g.exc_type }}</th>
+          <td class="py-2 pr-3">{{ g.route or "—" }}</td>
+          <td class="py-2 pr-3 text-right font-semibold">{{ num(g.count) }}</td>
+          <td class="py-2 pr-3 whitespace-nowrap">{{ g.last_at | local_datetime }}</td>
+          <td class="py-2 break-all text-xs text-taupe-strong">{{ g.location }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="mt-3 text-sm text-taupe-strong">{{ _("Nenhum erro no período.") }}</p>
+  {% endif %}
+</section>
+
+<section class="mt-3 min-w-0 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 class="font-semibold">{{ _("Falhas de IA") }}</h2>
+  {% if data.ai_failures %}
+  <ul class="mt-3 divide-y divide-moss/30 text-sm">
+    {% for f in data.ai_failures %}
+    <li class="flex items-center justify-between gap-3 py-2"><span class="min-w-0 truncate"><span class="font-medium">{{ f.feature }}</span> · {{ f.error_type }}</span><span class="shrink-0 font-semibold">{{ num(f.count) }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mt-3 text-sm text-taupe-strong">{{ _("Nenhuma falha de IA no período.") }}</p>
+  {% endif %}
+</section>
+
+<section class="mt-3 min-w-0 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 class="font-semibold">{{ _("Mais recentes") }}</h2>
+  {% if data.recent %}
+  <ul class="mt-3 divide-y divide-moss/30 text-sm">
+    {% for e in data.recent %}
+    <li class="py-2">
+      <p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="font-medium">{{ e.exc_type }}</span><span class="text-xs text-taupe-strong">{{ e.created_at | local_datetime }}</span></p>
+      <p class="text-xs text-taupe-strong">{{ e.method }} {{ e.route or "—" }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mt-3 text-sm text-taupe-strong">{{ _("Nada no período") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

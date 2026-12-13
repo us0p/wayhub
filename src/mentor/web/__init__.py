@@ -37,14 +37,24 @@ def _thousands(value: int) -> str:
 _env.filters["thousands"] = _thousands
 
 
+def _local_datetime(value: datetime) -> str:
+    return value.astimezone(LOCAL_TZ).strftime("%d/%m/%Y %H:%M")
+
+
+_env.filters["local_datetime"] = _local_datetime
+
+
 def _request_context(request: Request) -> dict[str, Any]:
     """Available in every template: the signed-in user and the CSRF token for htmx."""
+    from mentor.auth.deps import is_admin
     from mentor.auth.sessions import csrf_token_for
 
     token: str | None = getattr(request.state, "session_token", None)
+    user = getattr(request.state, "user", None)
     return {
-        "current_user": getattr(request.state, "user", None),
+        "current_user": user,
         "csrf_token": csrf_token_for(token) if token else None,
+        "is_admin": is_admin(user),  # shows the Admin link (D94)
     }
 
 

@@ -1,0 +1,102 @@
+{# Shared pieces of the admin dashboard (D94); import with `{% from "admin/_parts.html" import ... %}`. #}
+
+{% macro tabs(active) %}
+<nav aria-label="{{ _('Seções do painel') }}" class="mt-4 flex flex-wrap gap-2">
+  {% for key, href, label in [("overview", "/admin", _("Visão geral")), ("users", "/admin/usuarios", _("Usuários")), ("costs", "/admin/custos", _("Custos de IA")), ("errors", "/admin/erros", _("Erros")), ("health", "/admin/saude", _("Saúde"))] %}
+  <a href="{{ href }}" {% if key == active %}aria-current="page"{% endif %}
+     class="rounded-full px-4 py-2 text-sm font-medium transition {{ 'bg-ink text-cream' if key == active else 'bg-cream text-taupe-strong hover:text-ink' }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro stat(label, value) %}
+<div class="rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <p class="text-xs text-taupe-strong">{{ label }}</p>
+  <p class="mt-1 text-3xl font-semibold">{{ value }}</p>
+</div>
+{% endmacro %}
+
+{# `counts` is a status -> number dict; statuses are internal values, shown as they are stored. #}
+{% macro status_card(title, counts) %}
+<section class="rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 class="font-semibold">{{ title }}</h2>
+  {% if counts %}
+  <dl class="mt-3 space-y-1 text-sm">
+    {% for status, count in counts | dictsort %}
+    <div class="flex justify-between gap-3"><dt class="text-taupe-strong">{{ status }}</dt><dd class="font-semibold">{{ count }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <p class="mt-3 text-sm text-taupe-strong">{{ _("Nada ainda") }}</p>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{# pt-BR number and money formatting for the cost page. #}
+{% macro num(n) %}{{ "{:,}".format(n).replace(",", ".") }}{% endmacro %}
+
+{# `*` marks a total that leaves out tokens of a model with no price in AI_PRICES. #}
+{% macro usd(row, prices_set) %}{% if not prices_set %}—{% else %}US$ {{ "%.2f"|format(row.cost)|replace(".", ",") }}{% if not row.complete %}*{% endif %}{% endif %}{% endmacro %}
+
+{# Daily bars drawn as SVG on the server: the CSP forbids chart libraries and inline styles. #}
+{% macro bar_chart(rows, label) %}
+{% set top = (rows | map(attribute="tokens") | max) or 1 %}
+<svg viewBox="0 0 {{ rows | length * 10 }} 60" role="img" aria-label="{{ label }}" class="h-32 w-full">
+  {% for r in rows %}
+  {% set h = (r.tokens / top * 56) | round(1) %}
+  <rect x="{{ loop.index0 * 10 + 1 }}" y="{{ 58 - h }}" width="8" height="{{ h if h > 0 else 0.5 }}" rx="1" class="fill-sage-strong"><title>{{ r.key }}: {{ num(r.tokens) }} tokens</title></rect>
+  {% endfor %}
+</svg>
+{% endmacro %}
+
+{% macro cost_table(title, rows, prices_set, first_header) %}
+<section class="min-w-0 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
+  <h2 class="font-semibold">{{ title }}</h2>
+  {% if rows %}
+  <div class="mt-3 overflow-x-auto">
+    <table class="w-full min-w-[34rem] text-left text-sm">
+      <thead class="text-xs text-taupe-strong">
+        <tr>
+          <th scope="col" class="pb-2 pr-3 font-medium">{{ first_header }}</th>
+          <th scope="col" class="pb-2 pr-3 text-right font-medium">{{ _("Chamadas") }}</th>
+          <th scope="col" class="pb-2 pr-3 text-right font-medium">{{ _("Falhas") }}</th>
+          <th scope="col" class="pb-2 pr-3 text-right font-medium">{{ _("Tokens (entrada / saída)") }}</th>
+          <th scope="col" class="pb-2 pr-3 text-right font-medium">{{ _("Latência média") }}</th>
+          <th scope="col" class="pb-2 text-right font-medium">{{ _("Custo") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="border-t border-moss/30">
+          <th scope="row" class="py-2 pr-3 font-medium">{{ r.key }}</th>
+          <td class="py-2 pr-3 text-right">{{ num(r.calls) }}</td>
+          <td class="py-2 pr-3 text-right {{ 'text-danger font-semibold' if r.failed }}">{{ num(r.failed) }}</td>
+          <td class="py-2 pr-3 text-right">{{ num(r.input_tokens) }} / {{ num(r.output_tokens) }}</td>
+          <td class="py-2 pr-3 text-right">{{ num(r.avg_latency_ms) }} ms</td>
+          <td class="py-2 text-right">{{ usd(r, prices_set) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="mt-3 text-sm text-taupe-strong">{{ _("Nada no período") }}</p>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{# Daily bars of plain counts (errors per day), drawn as SVG like `bar_chart`. #}
+{% macro count_chart(rows, label) %}
+{% set top = (rows | map(attribute="count") | max) or 1 %}
+<svg viewBox="0 0 {{ rows | length * 10 }} 60" role="img" aria-label="{{ label }}" class="h-32 w-full">
+  {% for r in rows %}
+  {% set h = (r.count / top * 56) | round(1) %}
+  <rect x="{{ loop.index0 * 10 + 1 }}" y="{{ 58 - h }}" width="8" height="{{ h if h > 0 else 0.5 }}" rx="1" class="{{ 'fill-danger' if r.count else 'fill-moss' }}"><title>{{ r.day }}: {{ r.count }}</title></rect>
+  {% endfor %}
+</svg>
+{% endmacro %}
+
+{# A coloured dot plus a word: status is never colour alone. #}
+{% macro light(ok, good, bad) %}
+<span class="inline-flex items-center gap-2 text-sm font-medium"><span aria-hidden="true" class="inline-block h-2.5 w-2.5 rounded-full {{ 'bg-sage-strong' if ok else 'bg-danger' }}"></span>{{ good if ok else bad }}</span>
+{% endmacro %}
