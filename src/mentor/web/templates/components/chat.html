@@ -1,9 +1,10 @@
 {# Interview chat components (D27 styling shared with the M6 voice UI). #}
+{% from "components/ui.html" import help %}
 
 {# `attachment`: a long text the user pasted with the message (D92), shown collapsed. #}
 {% macro bubble(role, text, id=None, attachment=None) %}
 {% if role == "user" %}
-<article {% if id %}id="{{ id }}"{% endif %} class="ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-ink px-4 py-3 text-sm leading-relaxed text-cream md:max-w-[75%]">
+<article {% if id %}id="{{ id }}"{% endif %} class="fade-in ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-ink px-4 py-3 text-sm leading-relaxed text-cream md:max-w-[75%]">
   <h3 class="sr-only">{{ _("Você") }}</h3>
   {% if text or not attachment %}<p class="whitespace-pre-line">{{ text }}</p>{% endif %}
   {% if attachment %}
@@ -14,7 +15,7 @@
   {% endif %}
 </article>
 {% else %}
-<article {% if id %}id="{{ id }}"{% endif %} class="mr-auto max-w-[85%] rounded-3xl rounded-bl-lg bg-cream px-4 py-3 text-sm leading-relaxed md:max-w-[75%]">
+<article {% if id %}id="{{ id }}"{% endif %} class="fade-in mr-auto max-w-[85%] rounded-3xl rounded-bl-lg bg-cream px-4 py-3 text-sm leading-relaxed md:max-w-[75%]">
   <h3 class="sr-only">{{ _("Mari") }}</h3>
   <p class="whitespace-pre-line">{{ text }}</p>
 </article>
@@ -24,7 +25,7 @@
 {# The agent's bubble while its reply streams in (htmx sse extension). #}
 {% macro pending_bubble(turn) %}
 <article id="pending-{{ turn.id }}" hx-ext="sse" sse-connect="/entrevista/turnos/{{ turn.id }}/resposta" sse-close="done"
-         aria-busy="true" class="group mr-auto max-w-[85%] rounded-3xl rounded-bl-lg bg-cream px-4 py-3 text-sm leading-relaxed md:max-w-[75%]">
+         aria-busy="true" class="fade-in group mr-auto max-w-[85%] rounded-3xl rounded-bl-lg bg-cream px-4 py-3 text-sm leading-relaxed md:max-w-[75%]">
   <h3 class="sr-only">{{ _("Mari") }}</h3>
   <p class="whitespace-pre-line empty:hidden" sse-swap="chunk" hx-swap="beforeend show:bottom"></p>
   <p class="typing text-taupe-strong" aria-label="{{ _('Mari está digitando') }}"><span>•</span><span>•</span><span>•</span></p>
@@ -78,7 +79,7 @@
 {# md+: a side panel. #}
 {% macro progress_panel(progress, oob=False) %}
 <section id="progress-panel" {% if oob %}hx-swap-oob="true"{% endif %} aria-labelledby="progress-title" class="hidden rounded-[var(--radius-card)] bg-surface p-6 ring-1 ring-moss/50 md:block">
-  <h2 id="progress-title" class="text-base font-semibold">{{ _("Seu perfil") }}</h2>
+  <h2 id="progress-title" class="flex items-center gap-2 text-base font-semibold">{{ _("Seu perfil") }}{{ help(_("Cada item é algo que a Mari precisa saber para montar seus CVs. Parcial quer dizer que ela já sabe um pouco e ainda vai perguntar mais."), "end") }}</h2>
   <div class="mt-3 flex items-center gap-3 text-sm font-medium"><span>{{ progress.percent }}%</span>{{ _bar(progress.percent) }}</div>
   <div class="mt-5">{{ _items(progress) }}</div>
   <p class="mt-5 text-xs text-taupe-strong">{{ _("A entrevista termina quando todos os itens estiverem completos.") }}</p>
@@ -140,13 +141,16 @@
               class="min-h-12 flex-1 resize-none rounded-3xl border border-moss bg-surface px-4 py-3 text-sm focus:border-sage-strong focus:outline-none disabled:bg-canvas"></textarea>
     <button type="button" data-send hx-post="/entrevista/turnos" hx-include="#texto, #anexo" hx-target="#transcript" hx-swap="beforeend show:bottom"
             {% if disabled %}disabled{% endif %}
-            class="h-12 shrink-0 rounded-full bg-sage px-5 text-sm font-semibold text-ink shadow transition active:scale-95 disabled:opacity-50">{{ _("Enviar") }}</button>
+            class="h-12 shrink-0 rounded-full bg-sage px-5 text-sm font-semibold text-ink shadow transition hover:shadow-md active:scale-95 disabled:opacity-50">{{ _("Enviar") }}</button>
   </div>
   <div class="mt-2 flex items-center justify-between gap-3">
     {# Shown by app.js near the limit, so a typed message is never cut silently (D92). #}
     <p id="texto-counter" aria-live="polite" class="invisible text-xs text-taupe-strong"
        data-template="{{ _('%(n)s de %(max)s caracteres', n='{n}', max='4.000') }}"></p>
-    <button hx-post="/entrevista/pausar" class="text-xs font-medium text-taupe-strong underline underline-offset-4">{{ _("Chega por agora") }}</button>
+    <span class="inline-flex items-center gap-2">
+      <button hx-post="/entrevista/pausar" class="text-xs font-medium text-taupe-strong underline underline-offset-4">{{ _("Chega por agora") }}</button>
+      {{ help(_("Pausa a entrevista e leva você para o início. Quando voltar, a conversa continua de onde parou."), "end") }}
+    </span>
   </div>
   {% endif %}
 </div>
@@ -176,7 +180,7 @@
          data-remaining="{{ _('%(n)s min de voz restantes', n='{n}') }}">
   <div class="rounded-3xl bg-ink p-4 text-cream md:p-5">
     <div class="flex items-center justify-between gap-3">
-      <p id="voice-status" class="text-sm font-semibold" aria-live="polite">{{ _("Conectando…") }}</p>
+      <p class="flex items-center gap-2"><span aria-hidden="true" class="pulse-dot h-2.5 w-2.5 shrink-0 rounded-full bg-sage"></span><span id="voice-status" class="text-sm font-semibold" aria-live="polite">{{ _("Conectando…") }}</span></p>
       <p id="voice-remaining" class="text-xs text-moss">{% if remaining is not none %}{{ _("%(n)s min de voz restantes", n=(remaining / 60) | round(0, "ceil") | int) }}{% endif %}</p>
     </div>
     <progress id="voice-level" class="meter mt-3 w-full" max="1" value="0" aria-label="{{ _('Volume do microfone') }}"></progress>

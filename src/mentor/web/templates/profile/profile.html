@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% import "profile/_contact.html" as contact %}
 {% from "components/chat.html" import details_button %}
+{% from "components/ui.html" import help %}
 {% block title %}{{ _("Perfil") }} · Mentor{% endblock %}
 
 {# One section: a list of cards that htmx edits in place. Nothing is added by hand (D61).
    The empty message shows only while the list has no cards. #}
-{% macro section(kind, title, empty, items) %}
+{% macro section(kind, title, empty, items, about=none) %}
 {% import "profile/items/" ~ kind.template ~ ".html" as m %}
 <section aria-labelledby="sec-{{ kind.slug }}" class="mt-8">
-  <div class="flex items-center justify-between gap-3">
-    <h2 id="sec-{{ kind.slug }}" class="text-lg font-semibold">{{ title }}</h2>
+  <div class="relative flex items-center justify-between gap-3">
+    <h2 id="sec-{{ kind.slug }}" class="flex items-center gap-2 text-lg font-semibold">{{ title }}
+      {% if items | length %}<span class="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-taupe-strong">{{ items | length }}</span>{% endif %}
+      {% if about %}{{ help(about, "row") }}{% endif %}
+    </h2>
   </div>
   <div id="list-{{ kind.slug }}" class="mt-3 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
     <p class="hidden text-sm text-taupe-strong only:block md:col-span-2">{{ empty }}</p>
@@ -19,6 +23,7 @@
 {% endmacro %}
 
 {% block content %}
+<div class="stagger">
 <header class="md:flex md:items-end md:justify-between">
   <h1 class="text-2xl font-semibold md:text-3xl">{{ _("Seu perfil") }}</h1>
   <a href="/conta" class="mt-2 inline-block text-sm font-medium text-sage-strong underline underline-offset-4 md:mt-0">{{ _("Conta e privacidade") }}</a>
@@ -36,13 +41,14 @@
 </div>
 
 <section aria-labelledby="sec-contato" class="mt-8">
-  <h2 id="sec-contato" class="text-lg font-semibold">{{ _("Contato e objetivo") }}</h2>
+  <div class="relative"><h2 id="sec-contato" class="flex items-center gap-2 text-lg font-semibold">{{ _("Contato e objetivo") }}{{ help(_("Nome e contato vão no topo dos seus CVs e vêm só daqui: no CV você não edita esses dados."), "row") }}</h2></div>
   <div class="mt-3">{{ contact.view(snapshot.profile) }}</div>
 </section>
 
-{{ section(kinds["experiencias"], _("Experiências"), _("Nenhuma experiência ainda."), snapshot.experiences) }}
+{{ section(kinds["experiencias"], _("Experiências"), _("Nenhuma experiência ainda."), snapshot.experiences, _("Os tópicos de cada experiência são a base dos seus CVs: o que não estiver aqui não entra no currículo.")) }}
 {{ section(kinds["formacoes"], _("Formação"), _("Nenhuma formação ainda."), snapshot.education) }}
-{{ section(kinds["habilidades"], _("Habilidades"), _("Nenhuma habilidade ainda."), snapshot.skills) }}
+{{ section(kinds["habilidades"], _("Habilidades"), _("Nenhuma habilidade ainda."), snapshot.skills, _("Os anos de uso entram na comparação com cada vaga. Corrija aqui se algum estiver errado.")) }}
 {{ section(kinds["idiomas"], _("Idiomas"), _("Nenhum idioma ainda."), snapshot.languages) }}
 {{ section(kinds["links"], _("Links"), _("Nenhum link ainda."), snapshot.links) }}
+</div>
 {% endblock %}

@@ -12,6 +12,7 @@
 `generate` is idempotent: only a pending version is written.
 """
 
+import asyncio
 import logging
 import uuid
 from collections.abc import Callable
@@ -50,6 +51,9 @@ from mentor.profile.models import Education, Experience, ExperienceBullet, Langu
 
 log = logging.getLogger(__name__)
 
+# Writing + verifying (two model calls, retries and fallback included). Past it the version is
+# `failed` and the user can ask again; without it a stuck call holds the single worker slot (D88).
+GENERATE_DEADLINE_SECONDS = 420.0
 DEFAULT_LANGUAGE = "pt-BR"
 # The languages offered when generating (D11: the posting's by default).
 LANGUAGES = ("pt-BR", "en", "es")
@@ -104,17 +108,18 @@ async def generate(db: AsyncSession, ai: AI, cv_id: uuid.UUID, today: date | Non
     usage.bind(user.id, "cv")
     language = cv.language
     try:
-        facts = Facts(await profile_service.snapshot(db, user))
-        figures = years.render(facts.snap, today or date.today())
-        generated = await ai.chat.structured(GeneratedCV).ainvoke(
-            prompts.generate_messages(job, facts.render(), figures, language)
-        )
-        draft = _assemble(user, facts, generated, language)
-        if draft.claims:
-            verification = await ai.chat.structured(Verification).ainvoke(
-                prompts.verify_messages(draft.prompt_claims(facts), figures)
+        async with asyncio.timeout(GENERATE_DEADLINE_SECONDS):
+            facts = Facts(await profile_service.snapshot(db, user))
+            figures = years.render(facts.snap, today or date.today())
+            generated = await ai.chat.structured(GeneratedCV).ainvoke(
+                prompts.generate_messages(job, facts.render(), figures, language)
             )
-            draft.apply(verification)
+            draft = _assemble(user, facts, generated, language)
+            if draft.claims:
+                verification = await ai.chat.structured(Verification).ainvoke(
+                    prompts.verify_messages(draft.prompt_claims(facts), figures)
+                )
+                draft.apply(verification)
     except Exception as exc:
         await db.rollback()
         log.warning("CV generation failed (prompt %s): %s", prompts.VERSION, describe(exc))

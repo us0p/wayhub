@@ -1,6 +1,9 @@
 """Reading a job link (M7, D78): the SSRF guard and the page download, against a fake resolver
 and transport (no network)."""
 
+import asyncio
+from collections.abc import AsyncIterator
+
 import httpx
 import pytest
 
@@ -94,6 +97,38 @@ async def test_the_page_is_fetched_from_the_checked_address_with_its_name() -> N
     assert str(request.url) == f"https://{PUBLIC}/vaga/1?x=2"  # pinned: no second DNS lookup
     assert request.headers["host"] == "jobs.example.com"
     assert request.extensions["sni_hostname"] == "jobs.example.com"
+
+
+class Drip(httpx.AsyncByteStream):
+    """A body that never ends: one byte now and then, each well inside the per-step timeout."""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        while True:
+            await asyncio.sleep(0.01)
+            yield b"x"
+
+
+class DripTransport(httpx.AsyncBaseTransport):
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/html"}, stream=Drip())
+
+
+async def test_a_server_that_drips_bytes_forever_is_cut_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(fetch, "DOWNLOAD_DEADLINE_SECONDS", 0.2)
+
+    with pytest.raises(NeedsManualError) as refused:
+        await asyncio.wait_for(
+            fetch.page_text(
+                "https://jobs.example.com/1",
+                resolver=resolver({"jobs.example.com": [PUBLIC]}),
+                transport=DripTransport(),
+                renderer=no_render,
+            ),
+            timeout=5,  # the test's own guard: the deadline above must fire long before this
+        )
+    assert refused.value.reason == "unreachable"
 
 
 async def test_each_redirect_is_checked_again() -> None:

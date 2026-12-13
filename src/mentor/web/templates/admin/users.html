@@ -14,10 +14,10 @@
 <p class="mt-3 text-sm text-taupe-strong">{{ _("Total: %(n)s", n=data.total) }}</p>
 
 {% if data.rows %}
-<ul class="mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+<ul class="stagger mt-4 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
   {% for row in data.rows %}
   <li>
-    <a href="/admin/usuarios/{{ row.user.id }}" class="block h-full rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40 transition active:scale-[.98]">
+    <a href="/admin/usuarios/{{ row.user.id }}" class="block h-full rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40 transition active:scale-[.98] lift">
       <div class="flex items-start justify-between gap-3">
         <p class="min-w-0 truncate font-semibold">{{ row.user.name }}</p>
         <span class="shrink-0 rounded-full bg-cream px-2.5 py-1 text-xs text-taupe-strong">{{ row.user.plan.value }}</span>

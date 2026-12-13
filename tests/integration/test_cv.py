@@ -46,7 +46,7 @@ from mentor.profile.models import (
 from mentor.profile.service import stamps
 from mentor.quotas.models import QuotaKind, UsageEvent
 
-from .helpers import csrf_from, login_and_consent
+from .helpers import csrf_from, hang_forever, login_and_consent
 
 TODAY = date(2026, 10, 11)
 
@@ -424,6 +424,27 @@ async def test_a_provider_failure_fails_the_version_and_logs_no_content(
     assert "Não consegui gerar este currículo agora." in page
 
 
+async def test_a_model_call_that_never_returns_fails_the_version(
+    client: AsyncClient,
+    db: AsyncSession,
+    fake_ai: FakeAI,
+    queue: RecordingQueue,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user = await _user(client, db)
+    await _profile(db, fake_ai, user)
+    job = await _job(db, user)
+    await _generate(client, job)
+    cv_id = queue.cvs[0]
+    monkeypatch.setattr(service, "GENERATE_DEADLINE_SECONDS", 0.2)
+    hang_forever(fake_ai, monkeypatch)
+
+    await service.generate(db, fake_ai, cv_id, today=TODAY)
+
+    cv = await db.get(CV, cv_id, populate_existing=True)
+    assert cv is not None and cv.status is CVStatus.FAILED
+
+
 async def test_generating_twice_does_nothing_the_second_time(
     client: AsyncClient, db: AsyncSession, fake_ai: FakeAI, queue: RecordingQueue
 ) -> None:
@@ -459,7 +480,8 @@ async def test_the_page_polls_then_shows_the_cv_and_what_changed(
     assert "every 2s" not in done
     assert "Built REST APIs with Django" in done and "Experience" in done  # English headings
     assert "O que a verificação mudou" in done and "Seu perfil não menciona Kubernetes." in done
-    assert "Led a team of 10 engineers" in done and "Removida" in done
+    assert "Led a team of 10 engineers" in done and "Removida" in done and "Reescrita" in done
+    assert "indeterminate" in waiting  # the sweeping bar while the version is written
     assert f'href="/curriculos/{cv_id}/pdf"' in done and f'href="/curriculos/{cv_id}/docx"' in done
     assert f'href="/curriculos/{cv_id}"' in job_page and "Versão 1" in job_page
     assert "Vaga em inglês" in job_page

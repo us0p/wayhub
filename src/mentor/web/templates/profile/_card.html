@@ -1,7 +1,7 @@
 {# A read-only profile item with its edit/delete buttons; the body is the macro's caller().
    `label` names the item for screen readers ("Editar Acme"). #}
 {% macro card(slug, item, label) %}
-<article id="item-{{ item.id }}" class="rounded-2xl bg-cream p-4">
+<article id="item-{{ item.id }}" class="fade-in rounded-2xl bg-cream p-4 ring-1 ring-transparent transition hover:ring-moss/70">
   <div class="flex items-start justify-between gap-3">
     <div class="min-w-0 flex-1">{{ caller() }}</div>
     <div class="flex shrink-0 gap-2 text-sm font-semibold">
@@ -21,7 +21,7 @@
 {# The edit form of an existing item. The body is the macro's caller(). #}
 {% macro form_card(slug, item) %}
 {% from "profile/_fields.html" import actions %}
-<article id="item-{{ item.id }}" class="rounded-2xl bg-cream p-4 ring-2 ring-sage-strong/60">
+<article id="item-{{ item.id }}" class="fade-in rounded-2xl bg-cream p-4 ring-2 ring-sage-strong/60">
   <form hx-post="/perfil/{{ slug }}/{{ item.id }}" hx-target="closest article" hx-swap="outerHTML" class="space-y-4">
     {{ caller() }}
     {{ actions("/perfil/" ~ slug ~ "/" ~ item.id) }}

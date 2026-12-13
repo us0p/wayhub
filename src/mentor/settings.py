@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.8-flash"
     # Tried once when the main model is overloaded (D51); empty = no fallback.
     gemini_fallback_model: str | None = "gemini-3.7-flash"
+    # A ceiling on what one call may write, thinking tokens included: a looping or runaway
+    # answer stops here instead of costing the model's maximum (F-19). Generous on purpose.
+    gemini_max_output_tokens: int = Field(default=32_768, ge=1024)
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = Field(default=768, gt=0)
 

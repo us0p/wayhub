@@ -42,6 +42,7 @@ class GeminiChatModels:
 
     def __init__(self, settings: Settings) -> None:
         self._credentials = _credentials(settings)
+        self._max_output_tokens = settings.gemini_max_output_tokens
         self._names = [settings.gemini_model]
         if settings.gemini_fallback_model:
             self._names.append(settings.gemini_fallback_model)
@@ -53,6 +54,7 @@ class GeminiChatModels:
             self._cache[key] = ChatGoogleGenerativeAI(
                 model=name,
                 reasoning_effort=effort.value if effort else None,  # Gemini's thinking_level
+                max_output_tokens=self._max_output_tokens,
                 max_retries=ATTEMPTS,
                 timeout=TIMEOUT_SECONDS,
                 callbacks=[UsageHandler(model=name)],  # one row per call, fallback included (D95)
