@@ -9,48 +9,80 @@
   "erro-google": _("Não foi possível entrar com o Google. Tente de novo."),
   "email-nao-verificado": _("Seu e-mail do Google precisa estar verificado."),
 } %}
+{# The Google "G" (brand colours); shown on the button whether or not Google is set up here. #}
+{% set google_g %}<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" class="shrink-0"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>{% endset %}
 <main class="flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-2">
-  {# Brand panel: top of the screen on mobile, left half on desktop #}
-  <section class="relative overflow-hidden rounded-b-[2.5rem] bg-ink px-6 pb-14 pt-16 text-cream md:flex md:flex-col md:justify-center md:rounded-none md:px-16">
-    <div aria-hidden="true" class="absolute -right-16 -top-16 h-56 w-56 rounded-full border-[28px] border-sage/20"></div>
-    <div aria-hidden="true" class="absolute -bottom-20 left-10 h-40 w-40 rounded-full border-[20px] border-moss/10"></div>
-    <p class="relative text-2xl font-semibold tracking-tight">Mentor<span class="text-sage">.</span></p>
-    <h1 class="relative mt-10 text-3xl font-semibold leading-tight md:text-5xl">
-      {{ _("Seu próximo emprego começa por uma") }} <span class="text-sage">{{ _("boa conversa") }}</span>
-    </h1>
-    <p class="relative mt-4 max-w-md text-sm leading-relaxed text-moss md:text-base">
-      {{ _("Conte sua trajetória por voz ou texto. A gente transforma em CVs honestos e sob medida para cada vaga.") }}
-    </p>
+  {# Brand panel: top of the screen on mobile, left half on desktop. The circles drift slowly
+     and fade in (CSS only, off under reduced motion). #}
+  <section class="relative isolate flex flex-col overflow-hidden rounded-b-[2.5rem] bg-ink px-6 pb-12 pt-10 text-cream md:rounded-none md:px-16 md:py-14">
+    <div aria-hidden="true" class="orb absolute -right-20 -top-20 -z-10 h-64 w-64 rounded-full border-[32px] border-sage/20 [--dx:-22px] [--dy:26px] [--dur:19s]"></div>
+    <div aria-hidden="true" class="orb absolute -bottom-24 left-6 -z-10 h-48 w-48 rounded-full border-[22px] border-moss/15 [--d:.35s] [--dx:26px] [--dy:-20px] [--dur:23s]"></div>
+    <div aria-hidden="true" class="orb absolute right-[18%] top-[46%] -z-10 hidden h-28 w-28 rounded-full bg-sage/15 [--d:.7s] [--dx:-18px] [--dy:-24px] [--dur:17s] md:block"></div>
+    <div aria-hidden="true" class="orb absolute -left-10 top-[30%] -z-10 hidden h-40 w-40 rounded-full border-[14px] border-cream/10 [--d:1.05s] [--dx:20px] [--dy:18px] [--dur:21s] md:block"></div>
+    <div aria-hidden="true" class="orb absolute bottom-[14%] right-10 -z-10 hidden h-14 w-14 rounded-full bg-honey/20 [--d:1.4s] [--dx:-12px] [--dy:-16px] [--dur:15s] md:block"></div>
+
+    <p class="stagger-item text-2xl font-semibold tracking-tight">Mentor<span class="text-sage">.</span></p>
+
+    <div class="stagger mt-14 md:my-auto md:py-12">
+      <h1 class="text-3xl font-semibold leading-tight md:text-5xl">
+        {{ _("Seu próximo emprego começa por uma") }} <span class="text-sage">{{ _("boa conversa") }}</span>
+      </h1>
+      <p class="mt-4 max-w-md text-sm leading-relaxed text-moss md:text-base">
+        {{ _("Conte sua trajetória por voz ou texto. A gente transforma em CVs honestos e sob medida para cada vaga.") }}
+      </p>
+    </div>
+
+    {# Three promises the app keeps (the same ones as the consent screen). #}
+    <ul class="stagger mt-2 hidden gap-2 text-xs text-cream/90 md:flex md:flex-wrap">
+      {% for text in [_("Não gravamos áudio, só a transcrição"), _("Nunca inventamos experiências"), _("Você exclui sua conta quando quiser")] %}
+      <li class="inline-flex items-center gap-2 rounded-full bg-cream/10 px-3 py-1.5 ring-1 ring-cream/15">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-sage"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>{{ text }}
+      </li>
+      {% endfor %}
+    </ul>
   </section>
 
-  <section class="flex flex-1 flex-col justify-center px-6 py-10 md:px-16">
-    <div class="mx-auto w-full max-w-sm">
+  <section class="flex flex-1 items-center px-6 py-10 md:px-16">
+    <div class="stagger mx-auto w-full max-w-sm space-y-6">
       {% if notice in notices %}
-      <p role="status" class="mb-6 rounded-2xl bg-cream px-4 py-3 text-sm">{{ notices[notice] }}</p>
+      <p role="status" class="rounded-2xl bg-cream px-4 py-3 text-sm">{{ notices[notice] }}</p>
       {% endif %}
-      <h2 class="text-xl font-semibold">{{ _("Entrar") }}</h2>
-      <p class="mt-1 text-sm text-taupe-strong">{{ _("Use sua conta Google para começar.") }}</p>
+      <div>
+        <h2 class="text-2xl font-semibold">{{ _("Entrar") }}</h2>
+        <p class="mt-1 text-sm text-taupe-strong">{{ _("Use sua conta Google para começar.") }}</p>
+      </div>
 
-      {% if google_enabled %}
-      <a href="/auth/google?next={{ next|urlencode }}"
-         class="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-moss bg-surface px-6 py-3.5 text-sm font-semibold shadow-sm transition hover:shadow-md active:scale-[.98]">
-        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-        {{ _("Entrar com Google") }}
-      </a>
-      {% else %}
-      <p class="mt-6 rounded-2xl border border-moss px-4 py-3 text-sm text-taupe-strong">{{ _("Login com Google ainda não configurado neste ambiente.") }}</p>
-      {% endif %}
+      <div>
+        {% if google_enabled %}
+        <a href="/auth/google?next={{ next|urlencode }}"
+           class="lift flex w-full items-center justify-center gap-3 rounded-full border border-moss bg-surface px-6 py-3.5 text-sm font-semibold shadow-sm transition hover:bg-canvas active:scale-[.98]">
+          {{ google_g }}{{ _("Entrar com Google") }}
+        </a>
+        {% else %}
+        {# Not set up here (a dev or test environment): same button, switched off, so the screen looks as it will. #}
+        <button type="button" disabled aria-describedby="google-off"
+                class="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-full border border-moss bg-surface px-6 py-3.5 text-sm font-semibold opacity-60 shadow-sm">
+          {{ google_g }}{{ _("Entrar com Google") }}
+        </button>
+        <p id="google-off" class="mt-3 text-xs leading-relaxed text-taupe-strong">{{ _("Login com Google ainda não configurado neste ambiente.") }}</p>
+        {% endif %}
 
-      {% if dev_login %}
-      <a href="/auth/dev-login?next={{ next|urlencode }}" class="mt-3 block text-center text-sm font-medium text-sage-strong underline underline-offset-4">
-        {{ _("Entrar como usuário de teste (somente desenvolvimento)") }}
-      </a>
-      {% endif %}
+        {% if dev_login %}
+        <div class="my-5 flex items-center gap-3 text-xs text-taupe-strong" aria-hidden="true">
+          <span class="h-px flex-1 bg-moss/50"></span>{{ _("ou") }}<span class="h-px flex-1 bg-moss/50"></span>
+        </div>
+        <a href="/auth/dev-login?next={{ next|urlencode }}"
+           class="lift flex w-full items-center justify-center rounded-full bg-cream px-6 py-3.5 text-sm font-semibold transition active:scale-[.98]">
+          {{ _("Entrar como usuário de teste") }}
+        </a>
+        <p class="mt-2 text-xs text-taupe-strong">{{ _("Aparece só em ambiente de desenvolvimento.") }}</p>
+        {% endif %}
+      </div>
 
-      <p class="mt-8 text-center text-xs leading-relaxed text-taupe-strong">
+      <p class="text-xs leading-relaxed text-taupe-strong">
         {{ _("Ao continuar, você poderá ler e aceitar os") }}
-        <a href="/termos" class="underline underline-offset-2">{{ _("Termos de Uso") }}</a> {{ _("e a") }}
-        <a href="/privacidade" class="underline underline-offset-2">{{ _("Política de Privacidade") }}</a>.
+        <a href="/termos" class="underline underline-offset-2 hover:text-ink">{{ _("Termos de Uso") }}</a> {{ _("e a") }}
+        <a href="/privacidade" class="underline underline-offset-2 hover:text-ink">{{ _("Política de Privacidade") }}</a>.
       </p>
     </div>
   </section>

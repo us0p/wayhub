@@ -95,6 +95,9 @@ async def test_profile_page_lists_the_facts_and_links_to_the_account(
         assert expected in page.text
     assert 'href="/conta"' in page.text
     assert 'aria-current="page"' in page.text
+    # Sections say what they are for, and a section with items shows how many.
+    assert 'data-tip="Os tópicos de cada experiência são a base dos seus CVs' in page.text
+    assert ">1</span>" in page.text
 
 
 async def test_empty_profile_page_invites_to_start_the_interview(client: AsyncClient) -> None:

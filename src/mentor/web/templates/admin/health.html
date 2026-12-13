@@ -18,7 +18,7 @@
 
 <section aria-labelledby="sys-h" class="mt-6">
   <h2 id="sys-h" class="text-lg font-semibold">{{ _("Sistema") }}</h2>
-  <div class="mt-3 grid gap-3 md:grid-cols-3">
+  <div class="stagger mt-3 grid gap-3 md:grid-cols-3">
     <div class="rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
       <p class="text-xs text-taupe-strong">{{ _("Banco de dados") }}</p>
       <p class="mt-2">{{ light(data.db_ok, _("Respondendo"), _("Sem resposta")) }}</p>
@@ -72,16 +72,16 @@
 
 <section aria-labelledby="prod-h" class="mt-8">
   <h2 id="prod-h" class="text-lg font-semibold">{{ _("Produto") }}</h2>
-  <div class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-    {{ stat(_("Vagas perdidas"), num(data.lost_jobs)) }}
-    {{ stat(_("CVs perdidos"), num(data.lost_cvs)) }}
-    {{ stat(_("Vagas com falha"), num(data.failed_jobs)) }}
-    {{ stat(_("CVs com falha"), num(data.failed_cvs)) }}
+  <div class="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+    {{ stat(_("Vagas perdidas"), num(data.lost_jobs), _("Vagas que ficaram esperando e nunca foram lidas: o worker caiu no meio. A pessoa vê Tentar de novo."), warn=data.lost_jobs > 0) }}
+    {{ stat(_("CVs perdidos"), num(data.lost_cvs), _("CVs enfileirados que o worker nunca terminou. A pessoa vê Tentar de novo."), warn=data.lost_cvs > 0) }}
+    {{ stat(_("Vagas com falha"), num(data.failed_jobs), _("Vagas cuja leitura terminou em erro ou estourou o prazo."), warn=data.failed_jobs > 0) }}
+    {{ stat(_("CVs com falha"), num(data.failed_cvs), _("CVs cuja geração terminou em erro ou estourou o prazo."), warn=data.failed_cvs > 0) }}
   </div>
   <p class="mt-2 text-xs text-taupe-strong">{{ _("Perdida = ainda esperando %(m)s minutos depois de enfileirada (o worker caiu no meio). A pessoa vê o botão Tentar de novo.", m=5) }}</p>
-  <div class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-    {{ stat(_("Erros em 24 h"), num(data.errors_24h)) }}
-    {{ stat(_("Falhas de IA em 24 h"), num(data.ai_failures_24h)) }}
+  <div class="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+    {{ stat(_("Erros em 24 h"), num(data.errors_24h), _("Erros inesperados do servidor nas últimas 24 horas."), warn=data.errors_24h > 0) }}
+    {{ stat(_("Falhas de IA em 24 h"), num(data.ai_failures_24h), _("Chamadas ao modelo que falharam nas últimas 24 horas. Algumas por dia são normais.")) }}
   </div>
   <p class="mt-3 text-sm"><a href="/admin/erros" class="underline underline-offset-4">{{ _("Ver os erros em detalhe") }}</a></p>
 </section>

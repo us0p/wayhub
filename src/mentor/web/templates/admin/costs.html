@@ -1,17 +1,11 @@
 {% extends "base.html" %}
-{% from "admin/_parts.html" import tabs, stat, num, usd, bar_chart, cost_table %}
+{% from "admin/_parts.html" import tabs, stat, num, usd, bar_chart, cost_table, period_nav %}
 {% block title %}{{ _("Custos de IA") }} · {{ _("Painel admin") }} · Mentor{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-semibold md:text-3xl">{{ _("Painel admin") }}</h1>
 {{ tabs(admin_tab) }}
 
-<nav aria-label="{{ _('Período') }}" class="mt-6 flex flex-wrap items-center gap-2 text-sm">
-  <span class="text-taupe-strong">{{ _("Período:") }}</span>
-  {% for d in data.periods %}
-  <a href="/admin/custos?dias={{ d }}" {% if d == data.days %}aria-current="page"{% endif %}
-     class="rounded-full px-3 py-1.5 {{ 'bg-ink text-cream' if d == data.days else 'bg-cream text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
-  {% endfor %}
-</nav>
+{{ period_nav(data.days, data.periods, "/admin/custos") }}
 
 {% if not data.prices_set %}
 <p class="mt-4 rounded-[var(--radius-card)] bg-cream p-4 text-sm">{{ _("Sem preços configurados: o painel mostra só tokens. Defina AI_PRICES (JSON, dólares por milhão de tokens) para ver o custo.") }}</p>
@@ -19,21 +13,24 @@
 
 <section aria-labelledby="total-h" class="mt-6">
   <h2 id="total-h" class="sr-only">{{ _("Totais") }}</h2>
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-    {{ stat(_("Chamadas"), num(data.total.calls)) }}
-    {{ stat(_("Falhas"), num(data.total.failed)) }}
-    {{ stat(_("Tokens de entrada"), num(data.total.input_tokens)) }}
-    {{ stat(_("Tokens de saída"), num(data.total.output_tokens)) }}
-    {{ stat(_("Dos quais raciocínio"), num(data.total.thinking_tokens)) }}
-    {{ stat(_("Custo de texto"), usd(data.total, data.prices_set)) }}
-    {{ stat(_("Latência média"), num(data.total.avg_latency_ms) ~ " ms") }}
-    {{ stat(_("Minutos de voz"), num(data.voice_minutes)) }}
+  <div class="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
+    {{ stat(_("Chamadas"), num(data.total.calls), _("Quantas vezes o app pediu algo ao modelo de texto (Gemini) no período.")) }}
+    {{ stat(_("Falhas"), num(data.total.failed), _("Chamadas que terminaram em erro ou estouraram o tempo. A pessoa pode tentar de novo.")) }}
+    {{ stat(_("Tokens de entrada"), num(data.total.input_tokens), _("Texto enviado ao modelo: a conversa, o perfil, a vaga. Token é um pedaço de palavra.")) }}
+    {{ stat(_("Tokens de saída"), num(data.total.output_tokens), _("Texto que o modelo escreveu, raciocínio incluído. É o lado mais caro.")) }}
+    {{ stat(_("Dos quais raciocínio"), num(data.total.thinking_tokens), _("Parte dos tokens de saída que o modelo gastou pensando antes de responder.")) }}
+    {{ stat(_("Custo de texto"), usd(data.total, data.prices_set), _("Estimativa: tokens × preço de AI_PRICES. Com * falta preço para algum modelo.")) }}
+    {{ stat(_("Latência média"), num(data.total.avg_latency_ms) ~ " ms", _("Tempo médio de uma chamada, do envio à resposta completa.")) }}
+    {{ stat(_("Minutos de voz"), num(data.voice_minutes), _("Entrevista por voz (STT/TTS). É cobrada por tempo, por isso aparece só em minutos.")) }}
   </div>
   <p class="mt-2 text-xs text-taupe-strong">{{ _("Custo = só texto (Gemini). A voz (STT/TTS) é cobrada por tempo e aparece apenas em minutos. * = há modelo sem preço configurado. Chamadas de embeddings não são contadas.") }}</p>
 </section>
 
 <section aria-labelledby="day-h" class="mt-8 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
-  <h2 id="day-h" class="font-semibold">{{ _("Tokens por dia") }}</h2>
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 id="day-h" class="font-semibold">{{ _("Tokens por dia") }}</h2>
+    <p class="text-xs text-taupe-strong">{{ _("Pico: %(n)s tokens", n=num(data.by_day | map(attribute="tokens") | max)) }}</p>
+  </div>
   {{ bar_chart(data.by_day, _("Tokens por dia")) }}
   <p class="mt-1 flex justify-between text-xs text-taupe-strong"><span>{{ data.by_day[0].key }}</span><span>{{ data.by_day[-1].key }}</span></p>
 </section>

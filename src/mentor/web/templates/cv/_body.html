@@ -1,6 +1,7 @@
 {# A CV version: being written (polls itself), failed, or ready with its downloads, the CV
    and what the verification changed (D81). #}
 {% import "cv/_labels.html" as C %}
+{% from "components/ui.html" import help %}
 {% if cv.lost %}
 <div id="cv-body" role="status" class="mt-6 rounded-[var(--radius-card)] bg-cream p-6">
   <p class="font-semibold">{{ _("Este currículo parou no meio do caminho.") }}</p>
@@ -16,6 +17,7 @@
     <p class="font-semibold">{{ _("Escrevendo seu currículo…") }}</p>
   </div>
   <p class="mt-2 text-sm text-moss">{{ _("Primeiro eu escrevo, depois confiro cada frase com o seu perfil. Costuma levar cerca de um minuto, e pode sair desta página.") }}</p>
+  <div class="indeterminate mt-4 bg-cream/20" aria-hidden="true"></div>
 </div>
 {% elif cv.status == "failed" %}
 <div id="cv-body" role="status" class="mt-6 rounded-[var(--radius-card)] bg-cream p-6">
@@ -24,24 +26,24 @@
   <a href="/vagas/{{ job.id }}#curriculos" class="mt-4 inline-flex items-center justify-center rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition active:scale-95">{{ _("Voltar para a vaga") }}</a>
 </div>
 {% else %}
-<div id="cv-body" class="mt-6 space-y-6">
+<div id="cv-body" class="stagger mt-6 space-y-6">
   <div class="flex flex-wrap gap-3">
-    <a href="/curriculos/{{ cv.id }}/pdf" download class="inline-flex items-center justify-center rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition active:scale-95">{{ _("Baixar PDF") }}</a>
-    <a href="/curriculos/{{ cv.id }}/docx" download class="inline-flex items-center justify-center rounded-full border border-moss bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition active:scale-95">{{ _("Baixar DOCX") }}</a>
-    <a href="/curriculos/{{ cv.id }}/editar" class="inline-flex items-center justify-center rounded-full border border-moss bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition active:scale-95">{{ _("Editar") }}</a>
+    <a href="/curriculos/{{ cv.id }}/pdf" download class="inline-flex items-center justify-center gap-2 rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition hover:shadow-md active:scale-95"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>{{ _("Baixar PDF") }}</a>
+    <a href="/curriculos/{{ cv.id }}/docx" download class="inline-flex items-center justify-center gap-2 rounded-full border border-moss bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream active:scale-95"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>{{ _("Baixar DOCX") }}</a>
+    <a href="/curriculos/{{ cv.id }}/editar" class="inline-flex items-center justify-center rounded-full border border-moss bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream active:scale-95">{{ _("Editar") }}</a>
   </div>
   {% if edited %}
   <p role="note" class="text-sm text-taupe-strong">{{ _("Você editou esta versão: o texto que você escreveu vai como está, e o que você ocultou não aparece.") }}</p>
   {% endif %}
   {% include "cv/_document.html" %}
   <section aria-labelledby="changes-title" class="rounded-[var(--radius-card)] bg-cream p-5 md:p-6">
-    <h2 id="changes-title" class="text-lg font-semibold">{{ _("O que a verificação mudou") }}</h2>
+    <div class="relative"><h2 id="changes-title" class="flex items-center gap-2 text-lg font-semibold">{{ _("O que a verificação mudou") }}{{ help(_("Cada frase do currículo é conferida com o seu perfil. A que não tem base é reescrita ou removida, e aparece aqui."), "row") }}</h2></div>
     {% if changes %}
     <p class="mt-2 text-sm text-taupe-strong">{{ _("Antes de mostrar o currículo, conferi cada frase com o seu perfil. Estas não tinham base suficiente:") }}</p>
     <ul class="mt-4 space-y-3">
       {% for change in changes %}
       <li class="rounded-2xl bg-surface p-4 text-sm shadow-sm ring-1 ring-moss/40">
-        <p class="text-xs font-medium uppercase tracking-wide text-taupe-strong">{{ C.section.get(change.section, change.section) }} · {{ _("Reescrita") if change.revised else _("Removida") }}</p>
+        <p class="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-taupe-strong">{{ C.section.get(change.section, change.section) }}<span class="rounded-full px-2.5 py-0.5 normal-case tracking-normal {{ 'bg-honey text-ink' if change.revised else 'bg-surface text-danger ring-1 ring-danger' }}">{{ _("Reescrita") if change.revised else _("Removida") }}</span></p>
         <p class="mt-2 text-taupe-strong line-through">{{ change.original }}</p>
         {% if change.revised %}<p class="mt-1">{{ change.revised }}</p>{% endif %}
         <p class="mt-2 border-t border-moss/40 pt-2 text-taupe-strong">{{ change.reason }}</p>

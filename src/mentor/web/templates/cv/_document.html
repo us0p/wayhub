@@ -1,7 +1,7 @@
 {# The CV on the page: the same content and order as the PDF and DOCX (D10). #}
 {% set cv_doc = doc.cv %}
 {% set words = doc.words %}
-<article aria-label="{{ _('Currículo') }}" lang="{{ cv_doc.language }}" class="rounded-2xl bg-surface p-6 text-sm leading-relaxed shadow-sm ring-1 ring-moss/40 md:p-10">
+<article aria-label="{{ _('Currículo') }}" lang="{{ cv_doc.language }}" class="rounded-2xl bg-surface p-6 text-sm leading-relaxed shadow-md ring-1 ring-moss/40 md:p-10">
   <h2 class="text-2xl font-semibold">{{ cv_doc.contact.name or "" }}</h2>
   {% if cv_doc.headline %}<p class="mt-1 text-base">{{ cv_doc.headline.text }}</p>{% endif %}
   {% if doc.contact_line %}<p class="mt-2 break-words text-xs text-taupe-strong">{{ doc.contact_line | join(" | ") }}</p>{% endif %}
