@@ -31,6 +31,10 @@ TIMEOUT_SECONDS = 10.0
 MAX_REDIRECTS = 5
 MIN_PAGE_CHARS = 300  # less than this isn't a whole posting
 RENDER_TIMEOUT_MS = 20_000
+# `TIMEOUT_SECONDS` bounds each step of a request, not the whole download: a server that
+# sends a byte now and then would hold the worker (concurrency 1, D88) for as long as it likes.
+DOWNLOAD_DEADLINE_SECONDS = 30.0
+RENDER_DEADLINE_SECONDS = 45.0  # launch + load + the wait for late scripts + reading the DOM
 DEFAULT_PORTS = {"http": 80, "https": 443}
 HTML_TYPES = ("text/html", "application/xhtml+xml", "text/plain")
 # A common browser's: many job boards refuse unknown clients. The fetch is on the user's
@@ -83,12 +87,17 @@ async def page_text(
     renderer: Renderer | None = None,
 ) -> str:
     """The posting's text at `url`, or `NeedsManualError`."""
-    html, final_url = await _download(url, resolver, transport)
-    text = _main_text(html, final_url)
+    try:
+        async with asyncio.timeout(DOWNLOAD_DEADLINE_SECONDS):
+            html, final_url = await _download(url, resolver, transport)
+    except TimeoutError:
+        raise NeedsManualError("unreachable") from None
+    # trafilatura is CPU-bound: off the event loop, so a heavy page can't freeze the worker.
+    text = await asyncio.to_thread(_main_text, html, final_url)
     if len(text) < MIN_PAGE_CHARS:
         rendered = await (renderer or render)(final_url, resolver)
         if rendered:
-            text = max(text, _main_text(rendered, final_url), key=len)
+            text = max(text, await asyncio.to_thread(_main_text, rendered, final_url), key=len)
     if len(text) < MIN_PAGE_CHARS:
         raise NeedsManualError("blocked")
     return text
@@ -159,7 +168,7 @@ async def render(url: str, resolver: Resolver) -> str | None:
                     return
             await route.continue_()
 
-        async with async_playwright() as playwright:
+        async with asyncio.timeout(RENDER_DEADLINE_SECONDS), async_playwright() as playwright:
             browser = await playwright.chromium.launch()
             try:
                 context = await browser.new_context(user_agent=USER_AGENT, service_workers="block")

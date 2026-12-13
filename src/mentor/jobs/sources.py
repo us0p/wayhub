@@ -2,6 +2,7 @@
 reading the scanned pages), screenshots read by the model in one call, or a web page (`fetch`).
 """
 
+import asyncio
 import base64
 import io
 import logging
@@ -51,12 +52,18 @@ async def _uploads(db: AsyncSession, job: JobPosting) -> list[JobUpload]:
     return uploads
 
 
+def _read_pdf(data: bytes) -> tuple[bool, str]:
+    """(encrypted, the first pages' text). CPU-bound: call it off the event loop."""
+    reader = PdfReader(io.BytesIO(data))
+    if reader.is_encrypted:
+        return True, ""
+    pages = reader.pages[:MAX_PDF_PAGES]
+    return False, "\n".join((page.extract_text() or "") for page in pages).strip()
+
+
 async def _pdf_text(ai: AI, upload: JobUpload) -> str:
     try:
-        reader = PdfReader(io.BytesIO(upload.data))
-        encrypted = reader.is_encrypted
-        pages = [] if encrypted else reader.pages[:MAX_PDF_PAGES]
-        text = "\n".join((page.extract_text() or "") for page in pages).strip()
+        encrypted, text = await asyncio.to_thread(_read_pdf, upload.data)
     except Exception:  # pypdf raises many kinds of errors on malformed files
         raise NeedsManualError("pdf_unreadable") from None
     if encrypted:
