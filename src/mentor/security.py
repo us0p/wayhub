@@ -9,8 +9,8 @@ CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'",
         "script-src 'self' https://cdn.jsdelivr.net",
-        "style-src 'self' https://fonts.googleapis.com",
-        "font-src https://fonts.gstatic.com",
+        "style-src 'self'",
+        "font-src 'self'",  # Poppins is served by us (D102)
         "img-src 'self' data: https://lh3.googleusercontent.com",  # Google avatars
         "connect-src 'self'",
         "media-src 'self' blob:",
@@ -40,6 +40,11 @@ HSTS = "max-age=31536000"
 # (D89). Static files keep their compression.
 NO_TRANSFORM_TYPES = ("text/html", "text/event-stream")
 
+# Static files (D102). A URL with `?v=` (templates' `asset()`) and the fonts never change under
+# the same URL, so they are kept for a year; anything else is revalidated through its ETag.
+IMMUTABLE = "public, max-age=31536000, immutable"
+REVALIDATE = "public, max-age=0, must-revalidate"
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: ASGIApp, *, hsts: bool = False) -> None:
@@ -50,6 +55,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         for name, value in self.headers.items():
             response.headers.setdefault(name, value)
+        if request.url.path.startswith("/static/") and response.status_code == 200:
+            versioned = "v" in request.query_params or request.url.path.startswith("/static/fonts/")
+            response.headers.setdefault("Cache-Control", IMMUTABLE if versioned else REVALIDATE)
         if response.headers.get("content-type", "").startswith(NO_TRANSFORM_TYPES):
             cache = response.headers.get("cache-control")
             if cache is None:

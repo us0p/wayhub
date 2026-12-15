@@ -611,7 +611,7 @@ async def test_page_offers_voice_mode_and_explains_why_it_ended(
     assert 'id="voice-panel"' in page.text
     assert 'data-exhausted="false"' in page.text
     assert "30 min de voz restantes" in page.text
-    assert '/static/js/voice.js"' in page.text
+    assert "/static/js/voice.js?v=" in page.text  # versioned URL (D102)
     assert "Seus minutos de conversa por voz acabaram." in page.text
     assert 'id="voice-noise-tip" role="status" class="mt-3 hidden' in page.text  # until noisy
     assert " style=" not in page.text and " hx-on" not in page.text  # CSP (D37)

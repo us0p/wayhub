@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% if status == 403 %}{% set heading = _("Acesso negado") %}{% set message = _("Você não tem permissão para ver esta página.") %}
+{% elif status == 405 %}{% set heading = _("Essa ação não é permitida aqui") %}{% set message = _("O endereço existe, mas não aceita esse tipo de pedido. Volte ao início e tente por lá.") %}
+{% elif status == 500 %}{% set heading = _("Algo deu errado do nosso lado") %}{% set message = _("O erro já foi registrado. Tente de novo em instantes; se continuar, volte ao início.") %}
+{% else %}{% set heading = _("Página não encontrada") %}{% set message = _("O endereço não existe ou mudou. Confira o link ou volte ao início.") %}
+{% endif %}
+{% block title %}{{ heading }} · Mentor{% endblock %}
+{% block top_nav %}{% endblock %}
+{% block bottom_nav %}{% endblock %}
+{% block main %}
+<div class="bg-canvas">
+  <main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-12 md:max-w-lg">
+    <div class="stagger rounded-[var(--radius-card)] bg-surface p-8 text-center shadow-sm ring-1 ring-moss/60">
+      <a href="/" class="text-xl font-semibold tracking-tight">Mentor<span class="text-sage-strong">.</span></a>
+      <p aria-hidden="true" class="mt-8 text-5xl font-semibold tracking-tight text-sage-strong">{{ status }}</p>
+      <h1 class="mt-3 text-2xl font-semibold tracking-tight">{{ heading }}</h1>
+      <p class="mt-3 text-sm leading-relaxed text-taupe-strong">{{ message }}</p>
+      <a href="/" class="lift mt-8 inline-flex items-center justify-center rounded-full bg-sage px-6 py-3 text-sm font-semibold text-ink shadow transition hover:shadow-md active:scale-95">{{ _("Ir para o início") }}</a>
+    </div>
+  </main>
+</div>
+{% endblock %}
