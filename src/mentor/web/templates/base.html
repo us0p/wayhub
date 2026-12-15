@@ -5,17 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f2f2f">
   <title>{% block title %}Mentor{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+  <meta name="description" content="{% block meta_description %}{{ _('Mentor: uma conversa com a Mari transforma a sua trajetória em um currículo que conta a sua história de verdade.') }}{% endblock %}">
+  {# The app is behind a login (the public face is the separate landing page, D101): keep it out of search. #}
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  {# The two weights used above the fold; the other two load when a page needs them (D102). #}
+  <link rel="preload" href="/static/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
   {# htmx config: no inline <style> injection, so the CSP needs no 'unsafe-inline' for styles #}
   {# 409/422/429 responses carry a user-facing message partial, so htmx swaps them too. #}
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "409|422|429", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"
           integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+"
           crossorigin="anonymous" defer></script>
-  <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+  <script src="{{ asset('js/app.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body{% if csrf_token %} hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'{% endif %}>
