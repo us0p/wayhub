@@ -138,7 +138,7 @@
     <label for="texto" class="sr-only">{{ _("Sua resposta") }}</label>
     <textarea id="texto" name="texto" rows="2" maxlength="4000" aria-describedby="texto-counter" {% if disabled %}disabled{% endif %}
               placeholder="{{ _('Escreva sua resposta…') if not disabled else _('Aguarde a resposta…') }}"
-              class="min-h-12 flex-1 resize-none rounded-3xl border border-moss bg-surface px-4 py-3 text-sm focus:border-sage-strong focus:outline-none disabled:bg-canvas"></textarea>
+              class="min-h-12 min-w-0 flex-1 resize-none rounded-3xl border border-moss bg-surface px-4 py-3 text-sm focus:border-sage-strong focus:outline-none disabled:bg-canvas"></textarea>
     <button type="button" data-send hx-post="/entrevista/turnos" hx-include="#texto, #anexo" hx-target="#transcript" hx-swap="beforeend show:bottom"
             {% if disabled %}disabled{% endif %}
             class="h-12 shrink-0 rounded-full bg-sage px-5 text-sm font-semibold text-ink shadow transition hover:shadow-md active:scale-95 disabled:opacity-50">{{ _("Enviar") }}</button>
