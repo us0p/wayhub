@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,28 @@ _env = Environment(
 _env.install_gettext_callables(gettext_, ngettext_, newstyle=True)  # type: ignore[attr-defined]
 
 LOCAL_TZ = ZoneInfo("America/Sao_Paulo")  # the users' (D39)
+
+_asset_hashes: dict[tuple[str, int, int], str] = {}
+
+
+def asset(path: str) -> str:
+    """`/static/<path>?v=<hash of the file>`: the URL changes when the file does, so the browser
+    may keep it for a year (`security.py`) and a deploy still shows the new file at once. The key
+    holds the file's mtime and size, so a rebuilt CSS in development is noticed without restart."""
+    file = STATIC_DIR / path
+    try:
+        stat = file.stat()
+    except (
+        FileNotFoundError
+    ):  # e.g. css/app.css before the first Tailwind build (tests, a fresh clone)
+        return f"/static/{path}"
+    key = (path, stat.st_mtime_ns, stat.st_size)
+    if key not in _asset_hashes:
+        _asset_hashes[key] = hashlib.sha256(file.read_bytes()).hexdigest()[:10]
+    return f"/static/{path}?v={_asset_hashes[key]}"
+
+
+_env.globals["asset"] = asset
 
 
 def _local_date(value: datetime) -> str:

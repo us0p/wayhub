@@ -3,6 +3,7 @@
 > Documento gerado a partir de sessão de "grilling" (stress-test de escopo) em 2026-09-11.
 > Registra as decisões de escopo tomadas, o raciocínio por trás delas e os riscos conhecidos e conscientemente aceitos.
 > Atualizado em 2026-09-30 com aprendizados de palestra do CEO da HR Path e detalhado em nova sessão de grilling (Fase 1.5, ranking, vitrine, abordagem, bloqueio de empresas e retenção de dados).
+> Atualizado em 2026-10-12 com a entrada no MVP de quatro telas do protótipo do Figma (ver "Telas adicionadas ao MVP").
 
 ## Visão geral
 
@@ -72,6 +73,15 @@ Taxa de resposta positiva às aplicações (não "qualidade de match" abstrata �
 
 - Captura: check-in manual periódico com o candidato (ex.: "recebeu retorno dessa vaga?"), já que o processo de seleção acontece fora da plataforma nesta fase.
 - Automatização completa desse tracking fica para a Fase 2 (quando há integração direta com empresas parceiras).
+
+### Telas adicionadas ao MVP (2026-10-12)
+
+Decisão do dono do produto, a partir do protótipo "Mentor – Protótipo Fase 1" no Figma. O detalhamento de cada uma está pendente (ver `docs/DECISIONS.md`, D93, e as quatro issues do milestone `TODO` no GitHub):
+
+- **Feed de vagas**: lista de vagas com selo de compatibilidade e o motivo factual do gap. Origem das vagas a definir.
+- **Preview e confirmação de candidatura**: aprovar a vaga não envia nada; o envio exige uma confirmação explícita em uma segunda etapa.
+- **Painel**: candidaturas e acesso ao desafio.
+- **Desafio de competências**: cenário opcional com feedback por competência. No protótipo ele não afeta candidaturas e "não comprova experiência profissional". A relação com o teste situacional da Fase 2 (que gera score) está em aberto.
 
 ---
 

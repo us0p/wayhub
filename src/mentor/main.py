@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
 
@@ -17,6 +18,7 @@ from mentor.auth import routes as auth_routes
 from mentor.auth.csrf import CSRFMiddleware
 from mentor.auth.deps import ConsentRequiredError, LoginRequiredError
 from mentor.cv import routes as cv_routes
+from mentor.error_pages import http_error
 from mentor.interview import routes as interview_routes
 from mentor.jobs import routes as jobs_routes
 from mentor.legal import routes as legal_routes
@@ -85,6 +87,7 @@ def create_app() -> FastAPI:
     app.include_router(web_routes.router)
 
     app.add_exception_handler(Exception, app_errors.handle)  # unhandled errors (D96)
+    app.add_exception_handler(StarletteHTTPException, http_error)  # error pages (D103)
 
     @app.exception_handler(LoginRequiredError)
     async def _login_required(request: Request, exc: LoginRequiredError) -> Response:

@@ -14,7 +14,7 @@ from datetime import datetime
 from sqlalchemy import Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 from starlette.requests import Request
-from starlette.responses import PlainTextResponse, Response
+from starlette.responses import Response
 
 from mentor.ai.errors import describe
 from mentor.db import Base, get_sessionmaker
@@ -65,4 +65,6 @@ async def handle(request: Request, exc: Exception) -> Response:
         await store_error(build(request, exc))
     except Exception as failure:
         log.warning("could not record a server error: %s", describe(failure))
-    return PlainTextResponse("Internal Server Error", status_code=500)
+    from mentor.error_pages import server_error  # late: it imports the template engine
+
+    return server_error(request)
