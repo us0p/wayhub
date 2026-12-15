@@ -48,6 +48,20 @@ def _reply_url(html: str) -> str:
     return match.group(1)
 
 
+async def test_reply_field_can_shrink_so_send_stays_on_a_phone_screen(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    # A textarea in a flex row has an intrinsic minimum width: without `min-w-0` Firefox keeps it
+    # wide and pushes the "Enviar" button 72 px off a 390 px screen (found by the QA robot).
+    await login_and_consent(client, "shrink@example.com")
+
+    page = await client.get("/entrevista")
+
+    field = re.search(r'<textarea id="texto"[^>]*>', page.text)
+    assert field, page.text
+    assert "min-w-0" in field.group(0)
+
+
 async def test_interview_requires_login(client: AsyncClient) -> None:
     response = await client.get("/entrevista")
 
