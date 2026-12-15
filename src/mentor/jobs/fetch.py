@@ -7,7 +7,9 @@ the user typed, so it must never be made to reach our own network.
   that changes between the check and the connection (DNS rebinding) can't redirect it.
 - Redirects are followed by hand, each hop checked again; size and time are capped.
 - The main text comes from trafilatura. When it's too thin (a page built by JavaScript), a
-  headless Chromium renders it, with every request it makes checked the same way.
+  headless Chromium renders it. Its network is a local proxy (`egress_proxy.py`) that does the
+  same check and connects to the checked address, so the browser never resolves a name itself;
+  it also gets no WebSocket and none of the worker's secrets (D104).
 - Anything that still yields too little text (a login wall, a captcha) asks the user to paste
   the posting or send screenshots (`NeedsManualError`).
 """
@@ -15,14 +17,19 @@ the user typed, so it must never be made to reach our own network.
 import asyncio
 import ipaddress
 import logging
+import os
 import socket
 from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import trafilatura
 
 from mentor.jobs.errors import NeedsManualError
+
+if TYPE_CHECKING:
+    from playwright.async_api import WebSocketRoute
 
 log = logging.getLogger(__name__)
 
@@ -65,8 +72,14 @@ async def checked_address(url: str, resolver: Resolver = resolve) -> str:
         raise NeedsManualError("unsafe") from None
     if port != DEFAULT_PORTS[scheme]:
         raise NeedsManualError("unsafe")
+    return await checked_host(parts.hostname, port, resolver)
+
+
+async def checked_host(host: str, port: int, resolver: Resolver = resolve) -> str:
+    """The public IP address to connect to for `host`; `NeedsManualError` if any answer is not
+    public. Resolves once: the caller connects to the address returned, never to the name."""
     try:
-        addresses = await resolver(parts.hostname, port)
+        addresses = await resolver(host, port)
     except OSError:
         raise NeedsManualError("unreachable") from None
     if not addresses:
@@ -150,10 +163,38 @@ async def _download(
     raise NeedsManualError("unreachable")  # too many redirects
 
 
+# Everything the page asks for goes through the proxy, which resolves and checks the name itself
+# (D104). These make a request that tries to skip it fail instead of going out: no name is
+# resolved by the browser (only the proxy's own numeric address is), and QUIC (UDP, which a
+# proxy does not carry) is off.
+BROWSER_ARGS = ["--disable-quic", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]
+# What Chromium needs from its environment: PATH for its helpers, HOME for its font cache.
+BROWSER_ENV_KEEP = ("PATH", "HOME", "TZ")
+
+
+def _browser_env() -> dict[str, str | float | bool]:  # the type Playwright's `env=` asks for
+    """The browser runs the page's JavaScript, and its processes' environment is readable from
+    the inside: it gets this short list, not the worker's (database URL and password, API keys,
+    SECRET_KEY)."""
+    env: dict[str, str | float | bool] = {"LANG": "C.UTF-8"}
+    for name in BROWSER_ENV_KEEP:
+        if value := os.environ.get(name):
+            env[name] = value
+    return env
+
+
+async def _close_web_socket(socket: "WebSocketRoute") -> None:
+    """A job page has no use for a WebSocket, and `context.route` does not see them: refuse
+    every one."""
+    await socket.close()
+
+
 async def render(url: str, resolver: Resolver) -> str | None:
     """The page's HTML after a headless Chromium ran its JavaScript; None if it can't."""
     try:
         from playwright.async_api import Route, async_playwright
+
+        from mentor.jobs.egress_proxy import egress_proxy
 
         async def guard(route: Route) -> None:
             request = route.request
@@ -168,10 +209,19 @@ async def render(url: str, resolver: Resolver) -> str | None:
                     return
             await route.continue_()
 
-        async with asyncio.timeout(RENDER_DEADLINE_SECONDS), async_playwright() as playwright:
-            browser = await playwright.chromium.launch()
+        async with (
+            asyncio.timeout(RENDER_DEADLINE_SECONDS),
+            egress_proxy(resolver) as proxy_port,
+            async_playwright() as playwright,
+        ):
+            browser = await playwright.chromium.launch(
+                env=_browser_env(),
+                proxy={"server": f"http://127.0.0.1:{proxy_port}", "bypass": "<-loopback>"},
+                args=BROWSER_ARGS,
+            )
             try:
                 context = await browser.new_context(user_agent=USER_AGENT, service_workers="block")
+                await context.route_web_socket("**/*", _close_web_socket)
                 await context.route("**/*", guard)
                 page = await context.new_page()
                 await page.goto(url, wait_until="load", timeout=RENDER_TIMEOUT_MS)
