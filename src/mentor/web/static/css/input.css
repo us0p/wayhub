@@ -124,11 +124,19 @@
       drift var(--dur, 20s) ease-in-out calc(var(--d, 0s) + 1.6s) infinite; }
   .stagger-item { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; }
 
-  /* Daily bars (admin charts): grow from the baseline; a hovered bar stands out. */
-  .bars rect { transform-box: fill-box; transform-origin: bottom; transition: opacity .15s ease;
+  /* Daily bars (admin charts, D105): grow from the baseline; the bubble (`.chart-tip`) and the
+     highlight of the day under the pointer are driven by static/js/app.js (`.on`, `data-active`). */
+  .bars .col { transform-box: fill-box; transform-origin: bottom; transition: opacity .15s ease;
     animation: grow .55s cubic-bezier(.2, .7, .2, 1) backwards;
     animation-delay: calc(sibling-index() * 9ms); }
-  .bars:has(rect:hover) rect:not(:hover) { opacity: .45; }
+  .bars[data-active] .col:not(.on) { opacity: .4; }
+  .bars .hit { fill: transparent; transition: fill .12s ease; cursor: crosshair; }
+  .bars .hit.on { fill: rgb(47 47 47 / .07); }
+  .chart-tip { visibility: hidden; opacity: 0; translate: 0 4px;
+    transition: opacity .14s ease, translate .14s ease, visibility 0s linear .14s; }
+  .chart-tip[data-open] { visibility: visible; opacity: 1; translate: 0 0; transition-delay: 0s; }
+  .chart-tip [data-tone="bad"] dd { color: #f4a6a0; }  /* a failure count, readable on the dark bubble */
+  .chart-tip [data-tip-share] { transition: scale .2s ease; }
 
   /* The progress ring draws itself once (its end value is the stroke-dashoffset attribute). */
   .ring-draw { animation: ring 0.9s cubic-bezier(.2, .7, .2, 1) backwards; }

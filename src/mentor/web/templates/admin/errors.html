@@ -21,7 +21,6 @@
 <section aria-labelledby="day-h" class="mt-8 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">
   <h2 id="day-h" class="font-semibold">{{ _("Erros por dia") }}</h2>
   {{ count_chart(data.by_day, _("Erros por dia")) }}
-  <p class="mt-1 flex justify-between text-xs text-taupe-strong"><span>{{ data.by_day[0].day }}</span><span>{{ data.by_day[-1].day }}</span></p>
 </section>
 
 <section class="mt-8 min-w-0 rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40">

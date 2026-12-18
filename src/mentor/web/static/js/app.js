@@ -164,3 +164,98 @@ document.addEventListener("change", (event) => {
     }),
   );
 });
+
+// Daily charts (admin cost and error pages, D105): a bubble for the day under the mouse, under a
+// tap, or reached with the arrow keys, in place of the browser's slow native <title> bubble. The
+// figures are on each bar's data-* attributes, already formatted (and translated) by the server;
+// this only places and fills the bubble. Without JavaScript the <title> stays as the fallback.
+const dayName = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+});
+function initChart(root) {
+  const svg = root.querySelector("svg");
+  const tip = root.querySelector("[data-chart-tip]");
+  const live = root.querySelector("[data-chart-live]");
+  const rowTemplate = root.querySelector("template[data-chart-row]");
+  const box = tip.parentElement; // the positioned box that holds the bars and the bubble
+  const hits = [...svg.querySelectorAll(".hit")];
+  const cols = [...svg.querySelectorAll(".col")];
+  const peak = Number(root.dataset.peak) || 1;
+  svg.querySelectorAll("title").forEach((title) => title.remove());
+  let current = -1;
+
+  const hide = () => {
+    delete tip.dataset.open;
+    delete svg.dataset.active;
+    hits.forEach((hit) => hit.classList.remove("on"));
+    cols.forEach((col) => col.classList.remove("on"));
+    current = -1;
+  };
+
+  const show = (index, announce = false) => {
+    const i = Math.max(0, Math.min(hits.length - 1, index));
+    const hit = hits[i];
+    current = i;
+    hits.forEach((other, n) => other.classList.toggle("on", n === i));
+    cols.forEach((col, n) => col.classList.toggle("on", n === i));
+    svg.dataset.active = "";
+
+    const value = Number(hit.dataset.value);
+    const name = dayName.format(new Date(`${hit.dataset.day}T00:00:00Z`));
+    const day = name.charAt(0).toUpperCase() + name.slice(1); // "sexta-feira, 27 de ..." -> "Sexta-feira, ..."
+    const share = Math.round((value / peak) * 100);
+    tip.querySelector("[data-tip-day]").textContent = day;
+    tip.querySelector("[data-tip-value]").textContent = hit.dataset.text;
+    tip.querySelector("[data-tip-share]").style.scale = `${value ? Math.max(share, 3) / 100 : 0} 1`;
+    tip.querySelector("[data-tip-share-text]").textContent = value
+      ? root.dataset.share.replace("{p}", share)
+      : root.dataset.empty;
+    const list = tip.querySelector("[data-tip-rows]");
+    const rows = value ? JSON.parse(hit.dataset.rows) : [];
+    list.replaceChildren(
+      ...rows.map(([label, text, tone]) => {
+        const row = rowTemplate.content.firstElementChild.cloneNode(true);
+        row.querySelector("dt").textContent = label;
+        row.querySelector("dd").textContent = text;
+        if (tone) row.dataset.tone = tone;
+        return row;
+      }),
+    );
+    list.hidden = rows.length === 0;
+    if (announce) live.textContent = `${day}: ${hit.dataset.text}`; // for a screen reader (keyboard use)
+
+    // Beside the day, on the side with more room, so it never covers the bar it describes.
+    tip.dataset.open = "";
+    const area = box.getBoundingClientRect();
+    const bar = hit.getBoundingClientRect();
+    const middle = bar.left + bar.width / 2 - area.left;
+    const gap = 10;
+    const narrow = area.width < 420; // a phone: beside the day there is no room, so go above the chart
+    const left = narrow
+      ? middle - tip.offsetWidth / 2
+      : middle < area.width / 2 ? middle + bar.width / 2 + gap : middle - bar.width / 2 - gap - tip.offsetWidth;
+    tip.style.left = `${Math.max(0, Math.min(area.width - tip.offsetWidth, left))}px`;
+    tip.style.top = narrow ? `${-tip.offsetHeight - gap}px` : "0px";
+  };
+
+  hits.forEach((hit, i) => {
+    hit.addEventListener("pointerover", (event) => event.pointerType !== "touch" && show(i));
+    hit.addEventListener("click", () => show(i, true)); // a tap, which has no hover to leave
+  });
+  svg.addEventListener("pointerleave", (event) => event.pointerType !== "touch" && hide());
+  document.addEventListener("pointerdown", (event) => {
+    if (current >= 0 && !root.contains(event.target)) hide();
+  });
+  root.addEventListener("focus", () => current < 0 && show(hits.length - 1, true));
+  root.addEventListener("blur", hide);
+  root.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (step) show((current < 0 ? hits.length - 1 : current) + step, true);
+    else if (event.key === "Home") show(0, true);
+    else if (event.key === "End") show(hits.length - 1, true);
+    else if (event.key === "Escape") hide();
+    else return;
+    event.preventDefault();
+  });
+}
+document.querySelectorAll("[data-chart]").forEach(initChart);

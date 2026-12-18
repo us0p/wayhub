@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "admin/_parts.html" import tabs, stat, num, usd, bar_chart, cost_table, period_nav %}
+{% from "admin/_parts.html" import tabs, stat, num, usd, tokens_chart, cost_table, period_nav %}
 {% block title %}{{ _("Custos de IA") }} · {{ _("Painel admin") }} · Mentor{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-semibold md:text-3xl">{{ _("Painel admin") }}</h1>
@@ -31,8 +31,7 @@
     <h2 id="day-h" class="font-semibold">{{ _("Tokens por dia") }}</h2>
     <p class="text-xs text-taupe-strong">{{ _("Pico: %(n)s tokens", n=num(data.by_day | map(attribute="tokens") | max)) }}</p>
   </div>
-  {{ bar_chart(data.by_day, _("Tokens por dia")) }}
-  <p class="mt-1 flex justify-between text-xs text-taupe-strong"><span>{{ data.by_day[0].key }}</span><span>{{ data.by_day[-1].key }}</span></p>
+  {{ tokens_chart(data.by_day, data.prices_set, _("Tokens por dia")) }}
 </section>
 
 <div class="mt-8 grid gap-3 lg:grid-cols-2">
