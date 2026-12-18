@@ -574,8 +574,10 @@ async def test_the_list_shows_the_users_jobs_newest_first(
     page = (await client.get("/vagas")).text
 
     assert "Nenhuma vaga ainda" in empty.text
+    assert 'href="/vagas/nova"' in empty.text and "Importar uma vaga" in empty.text
     assert "Importações restantes na sua conta: 8 de 10" in (await client.get("/vagas/nova")).text
     assert page.index("Lendo a vaga") < page.index("Desenvolvedora Python Sênior")
+    assert "animate-pulse" in page  # a posting still being read shows a pulsing dot
     assert 'aria-current="page"' in page
 
 
