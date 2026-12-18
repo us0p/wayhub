@@ -259,3 +259,42 @@ function initChart(root) {
   });
 }
 document.querySelectorAll("[data-chart]").forEach(initChart);
+
+// Admin pill pickers (period and section tabs, D106): the dark pill slides to the choice instead
+// of one button going out and the other coming on. A browser that animates navigation between
+// pages (CSSViewTransitionRule) does it from CSS; for the others the pill is moved here and the
+// page loads when it arrives. A click with a modifier key, and reduced motion, navigate as usual.
+const slidesNatively = "CSSViewTransitionRule" in window;
+const resetPill = () => {
+  document.querySelectorAll("[data-pill-nav].pill-moving").forEach((nav) => {
+    nav.classList.remove("pill-moving");
+    nav.querySelector(".pill-slider")?.remove();
+    nav.querySelector(".pill-target")?.classList.remove("pill-target");
+  });
+};
+window.addEventListener("pageshow", (event) => event.persisted && resetPill()); // back button
+document.addEventListener("click", (event) => {
+  if (slidesNatively || event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.("[data-pill-nav] a:not([aria-current])");
+  if (!link || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const nav = link.closest("[data-pill-nav]");
+  const current = nav.querySelector('[aria-current="page"]');
+  if (!current || nav.classList.contains("pill-moving")) return;
+  event.preventDefault();
+  const frame = (el) => ({
+    left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`,
+    width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`,
+  });
+  const pill = document.createElement("span");
+  pill.className = "pill-slider";
+  pill.setAttribute("aria-hidden", "true");
+  Object.assign(pill.style, frame(current));
+  nav.prepend(pill);
+  nav.classList.add("pill-moving");
+  link.classList.add("pill-target");
+  const go = () => { window.location.href = link.href; };
+  pill.animate([frame(current), frame(link)], {
+    duration: 280, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "forwards",
+  }).finished.then(go, go);
+});

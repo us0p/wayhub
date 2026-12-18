@@ -118,6 +118,13 @@
     .lift:hover { translate: 0 -2px; box-shadow: 0 10px 24px -12px rgb(47 47 47 / .35); }
   }
 
+  /* The admin pill pickers (period, section tabs; D106): the dark pill slides to the new choice.
+     A browser that animates page-to-page navigation does it natively (the view-transition rules
+     below); the others get `.pill-slider`, moved by static/js/app.js just before it navigates. */
+  .pill-slider { @apply absolute rounded-full bg-ink shadow-sm; }
+  [data-pill-nav].pill-moving [aria-current="page"] { @apply bg-transparent text-taupe-strong shadow-none; }
+  [data-pill-nav] .pill-target { @apply text-cream; }
+
   /* Login's decorative circles: fade in one after another, then drift slowly for ever. Each
      circle sets its own --dx/--dy (how far it drifts), --dur (one trip) and --d (its delay). */
   .orb { animation: fade 1.6s ease-out var(--d, 0s) backwards,
@@ -175,6 +182,14 @@
 @view-transition { navigation: auto; }
 header.sticky { view-transition-name: site-nav; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+
+/* Admin pill pickers: the active pill keeps its identity across the page change, so the browser
+   moves and resizes it from the old choice to the new one. */
+[data-pill-nav="tabs"] [aria-current="page"] { view-transition-name: pill-tabs; }
+[data-pill-nav="period"] [aria-current="page"] { view-transition-name: pill-period; }
+::view-transition-group(pill-tabs), ::view-transition-group(pill-period) {
+  animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .7, .2, 1);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

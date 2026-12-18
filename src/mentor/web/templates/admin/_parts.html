@@ -2,10 +2,10 @@
 {% from "components/ui.html" import help %}
 
 {% macro tabs(active) %}
-<nav aria-label="{{ _('Seções do painel') }}" class="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
+<nav data-pill-nav="tabs" aria-label="{{ _('Seções do painel') }}" class="relative -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
   {% for key, href, label in [("overview", "/admin", _("Visão geral")), ("users", "/admin/usuarios", _("Usuários")), ("costs", "/admin/custos", _("Custos de IA")), ("errors", "/admin/erros", _("Erros")), ("health", "/admin/saude", _("Saúde"))] %}
   <a href="{{ href }}" {% if key == active %}aria-current="page"{% endif %}
-     class="shrink-0 rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 {{ 'bg-ink text-cream shadow-sm' if key == active else 'bg-cream text-taupe-strong hover:bg-moss/50 hover:text-ink' }}">{{ label }}</a>
+     class="relative shrink-0 rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 {{ 'bg-ink text-cream shadow-sm' if key == active else 'bg-cream text-taupe-strong hover:bg-moss/50 hover:text-ink' }}">{{ label }}</a>
   {% endfor %}
 </nav>
 {% endmacro %}
@@ -22,10 +22,10 @@
 {% macro period_nav(days, periods, base) %}
 <nav aria-label="{{ _('Período') }}" class="mt-6 flex flex-wrap items-center gap-3 text-sm">
   <span class="text-taupe-strong">{{ _("Período:") }}</span>
-  <div class="inline-flex rounded-full bg-cream p-1">
+  <div data-pill-nav="period" class="relative inline-flex rounded-full bg-cream p-1">
     {% for d in periods %}
     <a href="{{ base }}?dias={{ d }}" {% if d == days %}aria-current="page"{% endif %}
-       class="rounded-full px-4 py-1.5 font-medium transition {{ 'bg-ink text-cream shadow-sm' if d == days else 'text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
+       class="relative rounded-full px-4 py-1.5 font-medium transition {{ 'bg-ink text-cream shadow-sm' if d == days else 'text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
     {% endfor %}
   </div>
 </nav>

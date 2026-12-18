@@ -105,6 +105,17 @@ async def test_costs_chart_with_no_usage_shows_zero_axis(client: AsyncClient) ->
 
 
 @pytest.mark.usefixtures("admin_with_prices")
+async def test_pickers_mark_their_pill_so_it_can_slide(client: AsyncClient) -> None:
+    """D106: the period picker and the section tabs name their current link for the slide."""
+    await login_and_consent(client, ADMIN, plan="admin")
+
+    html = (await client.get("/admin/custos", params={"dias": 30})).text
+
+    assert 'data-pill-nav="period"' in html and 'data-pill-nav="tabs"' in html
+    assert 'aria-current="page"' in html  # the pill is the current link of each picker
+
+
+@pytest.mark.usefixtures("admin_with_prices")
 async def test_unpriced_model_marks_the_total_incomplete(
     client: AsyncClient, db: AsyncSession
 ) -> None:
