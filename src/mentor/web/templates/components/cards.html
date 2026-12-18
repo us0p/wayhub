@@ -14,9 +14,11 @@
 </section>
 {% endmacro %}
 
-{% macro tint_card(href="#", tone="cream") %}
-<a href="{{ href }}" class="lift block rounded-[var(--radius-card)] p-5 shadow-sm transition active:scale-[.98]
+{# `step`: the card's place in the flow (1 to 4), a small numbered badge above its text. #}
+{% macro tint_card(href="#", tone="cream", step=none) %}
+<a href="{{ href }}" class="lift group block rounded-[var(--radius-card)] p-5 shadow-sm transition active:scale-[.98]
    {{ 'bg-cream' if tone == 'cream' else 'bg-surface ring-1 ring-moss/50' if tone == 'plain' else 'bg-ink text-cream' }}">
+  {% if step %}<span aria-hidden="true" class="mb-3 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-transform duration-300 group-hover:scale-110 {{ 'bg-cream/15 text-cream' if tone == 'dark' else 'bg-ink/10 text-ink' }}">{{ step }}</span>{% endif %}
   {{ caller() }}
 </a>
 {% endmacro %}

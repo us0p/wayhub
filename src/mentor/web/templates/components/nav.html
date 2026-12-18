@@ -15,7 +15,7 @@
 <a href="{{ href }}" aria-label="{{ label }}" {% if active %}aria-current="page"{% endif %}
    class="flex flex-1 flex-col items-center gap-1 py-2 {{ 'text-ink' if active else 'text-taupe-strong' }}">
   {{ icons[key]|safe }}
-  <span class="h-1 w-1 rounded-full {{ 'bg-ink' if active else 'bg-transparent' }}"></span>
+  <span class="h-1 w-1 rounded-full {{ 'bg-ink dock-dot-on' if active else 'bg-transparent' }}"></span>
 </a>
 {% endmacro %}
 
@@ -39,7 +39,7 @@
 
 {% macro _top_item(key, href, label, active) %}
 <a href="{{ href }}" {% if active %}aria-current="page"{% endif %}
-   class="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition
+   class="relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition
           {{ 'bg-ink text-cream' if active else 'text-taupe-strong hover:bg-cream hover:text-ink' }}">
   <span class="hidden lg:inline [&>svg]:h-[18px] [&>svg]:w-[18px]">{{ icons[key]|safe }}</span>{{ label }}
 </a>
@@ -51,7 +51,7 @@
 <header class="sticky top-0 z-10 hidden border-b border-moss/40 bg-surface/95 backdrop-blur md:block">
   <div class="mx-auto flex max-w-6xl items-center gap-6 px-8 py-4">
     <a href="/" class="text-xl font-semibold tracking-tight">Mentor<span class="text-sage-strong">.</span></a>
-    <nav aria-label="{{ _('Navegação principal') }}" class="flex flex-1 items-center gap-1">
+    <nav data-pill-nav="main" aria-label="{{ _('Navegação principal') }}" class="relative flex flex-1 items-center gap-1">
       {{ _top_item("home", "/", _("Início"), active == "home") }}
       {{ _top_item("interview", "/entrevista", _("Entrevista"), active == "interview") }}
       {{ _top_item("jobs", "/vagas", _("Vagas e CVs"), active == "jobs") }}

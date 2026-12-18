@@ -10,21 +10,28 @@
 <ul class="stagger mt-6 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
   {% for job in jobs %}
   <li>
-    <a href="/vagas/{{ job.id }}" class="block h-full rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40 transition active:scale-[.98] lift">
+    <a href="/vagas/{{ job.id }}" class="group block h-full rounded-[var(--radius-card)] bg-surface p-5 shadow-sm ring-1 ring-moss/40 transition active:scale-[.98] lift">
       <div class="flex items-start justify-between gap-3">
         <p class="min-w-0 font-semibold">{{ job.title or (_("Nova vaga") if job.status in waiting else _("Vaga sem título") if job.status == "ready" else _("Vaga não lida")) }}</p>
-        {% if job.status != "ready" %}<span class="shrink-0 rounded-full bg-cream px-2.5 py-1 text-xs text-taupe-strong">{{ J.status["failed" if job.lost else job.status.value] }}</span>{% endif %}
+        {% if job.status != "ready" %}<span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cream px-2.5 py-1 text-xs text-taupe-strong">{% if job.status in waiting and not job.lost %}<span class="h-2 w-2 animate-pulse rounded-full bg-sage" aria-hidden="true"></span>{% endif %}{{ J.status["failed" if job.lost else job.status.value] }}</span>{% endif %}
       </div>
       {% if job.company %}<p class="mt-1 text-sm text-taupe-strong">{{ job.company }}</p>{% endif %}
-      <p class="mt-2 text-xs text-taupe-strong">{{ J.source[job.source.value] }} · {{ job.created_at | local_date }}</p>
+      <p class="mt-2 flex items-center justify-between gap-3 text-xs text-taupe-strong">
+        <span>{{ J.source[job.source.value] }} · {{ job.created_at | local_date }}</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 opacity-0 transition duration-300 group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:translate-x-1 group-focus-visible:opacity-100"><path d="M9 6l6 6-6 6"/></svg>
+      </p>
     </a>
   </li>
   {% endfor %}
 </ul>
 {% else %}
-<div class="mt-6 rounded-[var(--radius-card)] bg-cream p-6">
+<div class="stagger mt-6 rounded-[var(--radius-card)] bg-cream p-6 md:p-8">
+  <span aria-hidden="true" class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink text-cream">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+  </span>
   <p class="font-semibold">{{ _("Nenhuma vaga ainda") }}</p>
-  <p class="mt-1 text-sm text-taupe-strong">{{ _("Importe uma vaga pelo link, texto, prints ou PDF para ver o que ela pede e, depois, gerar um CV sob medida.") }}</p>
+  <p class="mt-1 max-w-prose text-sm text-taupe-strong">{{ _("Importe uma vaga pelo link, texto, prints ou PDF para ver o que ela pede e, depois, gerar um CV sob medida.") }}</p>
+  <a href="/vagas/nova" class="mt-5 inline-flex items-center justify-center rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-ink shadow transition active:scale-95">{{ _("Importar uma vaga") }}</a>
 </div>
 {% endif %}
 {% endblock %}

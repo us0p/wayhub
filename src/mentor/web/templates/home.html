@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/cards.html" import hero_card, tint_card, primary_button, progress_ring %}
+{% from "components/ui.html" import help %}
 {% block content %}
 <header class="mb-6 md:mb-8">
   <h1 class="text-2xl font-semibold leading-snug md:text-4xl">
@@ -24,7 +25,10 @@
         <div class="mt-4 md:mt-6">{{ primary_button(_("Começar entrevista"), "/entrevista") }}</div>
         {% endif %}
       </div>
-      <div class="shrink-0 text-cream md:[&>svg]:h-28 md:[&>svg]:w-28">{{ progress_ring(progress.percent, _("Perfil %(p)s%% completo", p=progress.percent)) }}</div>
+      <div class="flex shrink-0 flex-col items-center gap-1.5 text-cream">
+        <div class="md:[&>svg]:h-28 md:[&>svg]:w-28">{{ progress_ring(progress.percent, _("Perfil %(p)s%% completo", p=progress.percent)) }}</div>
+        <p class="relative flex items-center gap-1 text-xs text-moss"><span>{{ _("do perfil") }}</span>{{ help(_("Quanto da entrevista com a Mari já foi concluído. Com 100%%, o seu perfil está completo e pronto para gerar CVs."), "end", "dark", true) }}</p>
+      </div>
     </div>
     {% endcall %}
   </div>
@@ -32,19 +36,19 @@
   <section class="md:col-span-5 lg:col-span-4" aria-labelledby="how-it-works">
     <h2 id="how-it-works" class="mb-4 mt-8 text-lg font-semibold md:mt-0 md:sr-only">{{ _("Como funciona") }}</h2>
     <div class="stagger grid grid-cols-2 gap-4">
-      {% call tint_card("/entrevista", "plain") %}
+      {% call tint_card("/entrevista", "plain", 1) %}
         <p class="font-semibold">{{ _("Entrevista") }}</p>
         <p class="mt-1 text-xs text-taupe-strong">{{ _("Por voz ou texto") }}</p>
       {% endcall %}
-      {% call tint_card("/vagas/nova", "cream") %}
+      {% call tint_card("/vagas/nova", "cream", 2) %}
         <p class="font-semibold">{{ _("Nova vaga") }}</p>
         <p class="mt-1 text-xs text-taupe-strong">{{ _("Link, print, PDF ou texto") }}</p>
       {% endcall %}
-      {% call tint_card("/vagas", "cream") %}
+      {% call tint_card("/vagas", "cream", 3) %}
         <p class="font-semibold">{{ _("Seu fit") }}</p>
         <p class="mt-1 text-xs text-taupe-strong">{{ _("Veja o que a vaga pede") }}</p>
       {% endcall %}
-      {% call tint_card("/vagas", "dark") %}
+      {% call tint_card("/vagas", "dark", 4) %}
         <p class="font-semibold">{{ _("CVs gerados") }}</p>
         <p class="mt-1 text-xs text-moss">{{ _("PDF e DOCX") }}</p>
       {% endcall %}

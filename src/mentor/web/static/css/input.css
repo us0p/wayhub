@@ -84,6 +84,15 @@
   .tip:hover::after, .tip:focus::after {
     visibility: visible; opacity: 1; translate: -50% 0; transition-delay: 0s;
   }
+  /* On a dark card (`on="dark"`): a light icon and a light bubble, or the bubble would melt into it. */
+  .tip[data-tip-on="dark"] { @apply bg-cream/20 text-cream hover:bg-cream/35 focus:bg-cream/35; }
+  .tip[data-tip-on="dark"]::after { @apply bg-cream text-ink; }
+  /* `below`: the bubble opens under the icon, for one that sits right under what it must not cover. */
+  .tip[data-tip-below]::after { bottom: auto; top: calc(100% + 0.5rem); translate: -50% -4px; }
+  .tip[data-tip-below]:hover::after, .tip[data-tip-below]:focus::after { translate: -50% 0; }
+  .tip[data-tip-below][data-tip-align="end"]::after { translate: 0 -4px; }
+  .tip[data-tip-below][data-tip-align="end"]:hover::after,
+  .tip[data-tip-below][data-tip-align="end"]:focus::after { translate: 0 0; }
   .tip[data-tip-align="end"]::after { left: auto; right: -0.25rem; translate: 0 4px; }
   .tip[data-tip-align="end"]:hover::after, .tip[data-tip-align="end"]:focus::after { translate: 0 0; }
   /* "row": the text starts at the left edge of the (relative) row the icon sits in and is at
@@ -124,8 +133,14 @@
      `.pill-slider` that exists for the glide; the section tabs are real pages, so a browser that
      animates navigation moves the pill itself (view-transition rules below). */
   .pill-slider { @apply absolute rounded-full bg-ink shadow-sm; }
-  [data-pill-nav].pill-moving [aria-current="page"] { @apply bg-transparent text-taupe-strong shadow-none; }
-  [data-pill-nav] .pill-target { @apply text-cream; }
+  /* `!important`: the links carry their dark pill as utility classes (`bg-ink text-cream`) and
+     utilities sit above this layer, so without it the old pill stayed painted under the one
+     that moves. */
+  [data-pill-nav].pill-moving [aria-current="page"] {
+    background-color: transparent !important; color: var(--color-taupe-strong) !important;
+    box-shadow: none !important;
+  }
+  [data-pill-nav] .pill-target { color: var(--color-cream) !important; }
   [data-period-body] { transition: opacity .18s ease; }
   [data-period-body].period-busy { opacity: .5; }
   .period-enter { animation: fade .24s ease-out; }
@@ -195,7 +210,11 @@ header.sticky { view-transition-name: site-nav; }
 /* Section tabs: the active pill keeps its identity across the page change, so the browser moves
    and resizes it from the old tab to the new one. */
 [data-pill-nav="tabs"] [aria-current="page"] { view-transition-name: pill-tabs; }
-::view-transition-group(pill-tabs) { animation-duration: .45s; animation-timing-function: var(--spring); }
+/* The main menu (D107) does the same: the top bar's pill, and the phone dock's dot. */
+[data-pill-nav="main"] [aria-current="page"] { view-transition-name: pill-main; }
+.dock-dot-on { view-transition-name: dock-dot; }
+::view-transition-group(pill-tabs), ::view-transition-group(pill-main),
+::view-transition-group(dock-dot) { animation-duration: .45s; animation-timing-function: var(--spring); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
