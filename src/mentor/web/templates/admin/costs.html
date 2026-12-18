@@ -7,6 +7,8 @@
 
 {{ period_nav(data.days, data.periods, "/admin/custos") }}
 
+<div data-period-body>
+
 {% if not data.prices_set %}
 <p class="mt-4 rounded-[var(--radius-card)] bg-cream p-4 text-sm">{{ _("Sem preços configurados: o painel mostra só tokens. Defina AI_PRICES (JSON, dólares por milhão de tokens) para ver o custo.") }}</p>
 {% endif %}
@@ -56,5 +58,6 @@
     <p class="mt-3 text-sm text-taupe-strong">{{ _("Nada no período") }}</p>
     {% endif %}
   </section>
+</div>
 </div>
 {% endblock %}

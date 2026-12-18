@@ -260,28 +260,22 @@ function initChart(root) {
 }
 document.querySelectorAll("[data-chart]").forEach(initChart);
 
-// Admin pill pickers (period and section tabs, D106): the dark pill slides to the choice instead
-// of one button going out and the other coming on. A browser that animates navigation between
-// pages (CSSViewTransitionRule) does it from CSS; for the others the pill is moved here and the
-// page loads when it arrives. A click with a modifier key, and reduced motion, navigate as usual.
+// Admin pill pickers (D106): the dark pill glides to the new choice on the design system's spring
+// (`--spring`, input.css) instead of one button going out and the other coming on.
+// - Period picker: the figures below it are swapped in place (fetch the same URL, replace
+//   [data-period-body], push the URL), so the pill really moves and nothing reloads. If anything
+//   fails it navigates to the URL as a plain link would.
+// - Section tabs are separate pages: a browser that animates navigation (CSSViewTransitionRule)
+//   moves the pill from CSS; for the others the pill glides here and the page loads on arrival.
+// A click with a modifier key (new tab) and reduced motion navigate as usual.
 const slidesNatively = "CSSViewTransitionRule" in window;
-const resetPill = () => {
-  document.querySelectorAll("[data-pill-nav].pill-moving").forEach((nav) => {
-    nav.classList.remove("pill-moving");
-    nav.querySelector(".pill-slider")?.remove();
-    nav.querySelector(".pill-target")?.classList.remove("pill-target");
-  });
-};
-window.addEventListener("pageshow", (event) => event.persisted && resetPill()); // back button
-document.addEventListener("click", (event) => {
-  if (slidesNatively || event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest?.("[data-pill-nav] a:not([aria-current])");
-  if (!link || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const nav = link.closest("[data-pill-nav]");
-  const current = nav.querySelector('[aria-current="page"]');
-  if (!current || nav.classList.contains("pill-moving")) return;
-  event.preventDefault();
+const PILL_ON = ["bg-ink", "text-cream", "shadow-sm"];
+const PILL_OFF = ["text-taupe-strong", "hover:text-ink"];
+const SPRING_MS = 450;
+let periodPushed = false;
+
+// A pill under `from` that glides to `to`; `done` resolves when it arrives.
+function glidePill(nav, from, to) {
   const frame = (el) => ({
     left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`,
     width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`,
@@ -289,12 +283,78 @@ document.addEventListener("click", (event) => {
   const pill = document.createElement("span");
   pill.className = "pill-slider";
   pill.setAttribute("aria-hidden", "true");
-  Object.assign(pill.style, frame(current));
+  Object.assign(pill.style, frame(from));
   nav.prepend(pill);
   nav.classList.add("pill-moving");
-  link.classList.add("pill-target");
-  const go = () => { window.location.href = link.href; };
-  pill.animate([frame(current), frame(link)], {
-    duration: 280, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "forwards",
-  }).finished.then(go, go);
+  to.classList.add("pill-target");
+  const spring = getComputedStyle(document.documentElement).getPropertyValue("--spring").trim();
+  const glide = pill.animate([frame(from), frame(to)], {
+    duration: SPRING_MS, easing: spring || "cubic-bezier(.2, .7, .2, 1)", fill: "forwards",
+  });
+  return { pill, done: glide.finished.catch(() => {}) };
+}
+
+function resetPill() {
+  document.querySelectorAll("[data-pill-nav].pill-moving").forEach((nav) => {
+    nav.classList.remove("pill-moving");
+    nav.querySelector(".pill-slider")?.remove();
+    nav.querySelector(".pill-target")?.classList.remove("pill-target");
+  });
+}
+window.addEventListener("pageshow", (event) => event.persisted && resetPill()); // back button
+window.addEventListener("popstate", () => periodPushed && window.location.reload());
+
+async function changePeriod(nav, link) {
+  const current = nav.querySelector('[aria-current="page"]');
+  const body = document.querySelector("[data-period-body]");
+  nav.dataset.busy = "";
+  body.classList.add("period-busy");
+  const { pill, done } = glidePill(nav, current, link);
+  const page = fetch(link.href, { headers: { Accept: "text/html" }, credentials: "same-origin" }).then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.text();
+  });
+  try {
+    const [html] = await Promise.all([page, done]);
+    const next = new DOMParser().parseFromString(html, "text/html").querySelector("[data-period-body]");
+    if (!next) throw new Error("no period body");
+    current.removeAttribute("aria-current");
+    current.classList.remove(...PILL_ON);
+    current.classList.add(...PILL_OFF);
+    link.setAttribute("aria-current", "page");
+    link.classList.remove(...PILL_OFF, "pill-target");
+    link.classList.add(...PILL_ON);
+    body.replaceWith(next);
+    next.classList.add("period-enter");
+    window.history.pushState(null, "", link.href);
+    periodPushed = true;
+    next.querySelectorAll("[data-chart]").forEach(initChart);
+  } catch {
+    window.location.href = link.href;
+  } finally {
+    pill.remove();
+    nav.classList.remove("pill-moving");
+    delete nav.dataset.busy;
+  }
+}
+
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.("[data-pill-nav] a:not([aria-current])");
+  if (!link || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const nav = link.closest("[data-pill-nav]");
+  if (nav.dataset.busy !== undefined || nav.classList.contains("pill-moving")) {
+    event.preventDefault(); // a glide is under way: ignore the extra click
+    return;
+  }
+  if (nav.dataset.pillNav === "period" && document.querySelector("[data-period-body]")) {
+    event.preventDefault();
+    changePeriod(nav, link);
+    return;
+  }
+  const current = nav.querySelector('[aria-current="page"]');
+  if (slidesNatively || !current) return;
+  event.preventDefault();
+  glidePill(nav, current, link).done.then(() => { window.location.href = link.href; });
 });

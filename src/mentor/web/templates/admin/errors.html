@@ -7,6 +7,8 @@
 
 {{ period_nav(data.days, data.periods, "/admin/erros") }}
 
+<div data-period-body>
+
 <section aria-labelledby="total-h" class="mt-6">
   <h2 id="total-h" class="sr-only">{{ _("Totais") }}</h2>
   <div class="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -83,4 +85,5 @@
   <p class="mt-3 text-sm text-taupe-strong">{{ _("Nada no período") }}</p>
   {% endif %}
 </section>
+</div>
 {% endblock %}

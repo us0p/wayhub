@@ -113,6 +113,7 @@ async def test_pickers_mark_their_pill_so_it_can_slide(client: AsyncClient) -> N
 
     assert 'data-pill-nav="period"' in html and 'data-pill-nav="tabs"' in html
     assert 'aria-current="page"' in html  # the pill is the current link of each picker
+    assert html.count("data-period-body") == 1  # one block, swapped in place
 
 
 @pytest.mark.usefixtures("admin_with_prices")

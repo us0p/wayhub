@@ -118,12 +118,17 @@
     .lift:hover { translate: 0 -2px; box-shadow: 0 10px 24px -12px rgb(47 47 47 / .35); }
   }
 
-  /* The admin pill pickers (period, section tabs; D106): the dark pill slides to the new choice.
-     A browser that animates page-to-page navigation does it natively (the view-transition rules
-     below); the others get `.pill-slider`, moved by static/js/app.js just before it navigates. */
+  /* The admin pill pickers (D106): the dark pill glides to the new choice on the spring of the
+     design system (stiffness 350, damping 28, mass .9; `--spring` below). The period picker swaps
+     the page's figures in place (`[data-period-body]`, static/js/app.js) and the pill is a
+     `.pill-slider` that exists for the glide; the section tabs are real pages, so a browser that
+     animates navigation moves the pill itself (view-transition rules below). */
   .pill-slider { @apply absolute rounded-full bg-ink shadow-sm; }
   [data-pill-nav].pill-moving [aria-current="page"] { @apply bg-transparent text-taupe-strong shadow-none; }
   [data-pill-nav] .pill-target { @apply text-cream; }
+  [data-period-body] { transition: opacity .18s ease; }
+  [data-period-body].period-busy { opacity: .5; }
+  .period-enter { animation: fade .24s ease-out; }
 
   /* Login's decorative circles: fade in one after another, then drift slowly for ever. Each
      circle sets its own --dx/--dy (how far it drifts), --dur (one trip) and --d (its delay). */
@@ -183,13 +188,14 @@
 header.sticky { view-transition-name: site-nav; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
 
-/* Admin pill pickers: the active pill keeps its identity across the page change, so the browser
-   moves and resizes it from the old choice to the new one. */
+/* The spring of the design system's motion tokens (`responsiveSpring`: stiffness 350, damping 28,
+   mass .9, about 2% overshoot, settled in .45s) as a CSS easing. */
+:root { --spring: linear(0, 0.0324, 0.1121, 0.2175, 0.3333, 0.4489, 0.5572, 0.6544, 0.7384, 0.8087, 0.866, 0.9112, 0.946, 0.9718, 0.9903, 1.0029, 1.0109, 1.0154, 1.0174, 1.0177, 1.0168, 1.0152, 1.0132, 1.0111, 1.0091, 1.0072, 1.0056, 1.0042, 1.003, 1.0021, 1.0013, 1.0008, 1.0004, 1.0001, 0.9999, 0.9998, 1); }
+
+/* Section tabs: the active pill keeps its identity across the page change, so the browser moves
+   and resizes it from the old tab to the new one. */
 [data-pill-nav="tabs"] [aria-current="page"] { view-transition-name: pill-tabs; }
-[data-pill-nav="period"] [aria-current="page"] { view-transition-name: pill-period; }
-::view-transition-group(pill-tabs), ::view-transition-group(pill-period) {
-  animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .7, .2, 1);
-}
+::view-transition-group(pill-tabs) { animation-duration: .45s; animation-timing-function: var(--spring); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
