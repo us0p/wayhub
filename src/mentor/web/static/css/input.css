@@ -118,17 +118,37 @@
     .lift:hover { translate: 0 -2px; box-shadow: 0 10px 24px -12px rgb(47 47 47 / .35); }
   }
 
+  /* The admin pill pickers (D106): the dark pill glides to the new choice on the spring of the
+     design system (stiffness 350, damping 28, mass .9; `--spring` below). The period picker swaps
+     the page's figures in place (`[data-period-body]`, static/js/app.js) and the pill is a
+     `.pill-slider` that exists for the glide; the section tabs are real pages, so a browser that
+     animates navigation moves the pill itself (view-transition rules below). */
+  .pill-slider { @apply absolute rounded-full bg-ink shadow-sm; }
+  [data-pill-nav].pill-moving [aria-current="page"] { @apply bg-transparent text-taupe-strong shadow-none; }
+  [data-pill-nav] .pill-target { @apply text-cream; }
+  [data-period-body] { transition: opacity .18s ease; }
+  [data-period-body].period-busy { opacity: .5; }
+  .period-enter { animation: fade .24s ease-out; }
+
   /* Login's decorative circles: fade in one after another, then drift slowly for ever. Each
      circle sets its own --dx/--dy (how far it drifts), --dur (one trip) and --d (its delay). */
   .orb { animation: fade 1.6s ease-out var(--d, 0s) backwards,
       drift var(--dur, 20s) ease-in-out calc(var(--d, 0s) + 1.6s) infinite; }
   .stagger-item { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; }
 
-  /* Daily bars (admin charts): grow from the baseline; a hovered bar stands out. */
-  .bars rect { transform-box: fill-box; transform-origin: bottom; transition: opacity .15s ease;
+  /* Daily bars (admin charts, D105): grow from the baseline; the bubble (`.chart-tip`) and the
+     highlight of the day under the pointer are driven by static/js/app.js (`.on`, `data-active`). */
+  .bars .col { transform-box: fill-box; transform-origin: bottom; transition: opacity .15s ease;
     animation: grow .55s cubic-bezier(.2, .7, .2, 1) backwards;
     animation-delay: calc(sibling-index() * 9ms); }
-  .bars:has(rect:hover) rect:not(:hover) { opacity: .45; }
+  .bars[data-active] .col:not(.on) { opacity: .4; }
+  .bars .hit { fill: transparent; transition: fill .12s ease; cursor: crosshair; }
+  .bars .hit.on { fill: rgb(47 47 47 / .07); }
+  .chart-tip { visibility: hidden; opacity: 0; translate: 0 4px;
+    transition: opacity .14s ease, translate .14s ease, visibility 0s linear .14s; }
+  .chart-tip[data-open] { visibility: visible; opacity: 1; translate: 0 0; transition-delay: 0s; }
+  .chart-tip [data-tone="bad"] dd { color: #f4a6a0; }  /* a failure count, readable on the dark bubble */
+  .chart-tip [data-tip-share] { transition: scale .2s ease; }
 
   /* The progress ring draws itself once (its end value is the stroke-dashoffset attribute). */
   .ring-draw { animation: ring 0.9s cubic-bezier(.2, .7, .2, 1) backwards; }
@@ -167,6 +187,15 @@
 @view-transition { navigation: auto; }
 header.sticky { view-transition-name: site-nav; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+
+/* The spring of the design system's motion tokens (`responsiveSpring`: stiffness 350, damping 28,
+   mass .9, about 2% overshoot, settled in .45s) as a CSS easing. */
+:root { --spring: linear(0, 0.0324, 0.1121, 0.2175, 0.3333, 0.4489, 0.5572, 0.6544, 0.7384, 0.8087, 0.866, 0.9112, 0.946, 0.9718, 0.9903, 1.0029, 1.0109, 1.0154, 1.0174, 1.0177, 1.0168, 1.0152, 1.0132, 1.0111, 1.0091, 1.0072, 1.0056, 1.0042, 1.003, 1.0021, 1.0013, 1.0008, 1.0004, 1.0001, 0.9999, 0.9998, 1); }
+
+/* Section tabs: the active pill keeps its identity across the page change, so the browser moves
+   and resizes it from the old tab to the new one. */
+[data-pill-nav="tabs"] [aria-current="page"] { view-transition-name: pill-tabs; }
+::view-transition-group(pill-tabs) { animation-duration: .45s; animation-timing-function: var(--spring); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

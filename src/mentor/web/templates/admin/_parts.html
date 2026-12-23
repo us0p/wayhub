@@ -2,10 +2,10 @@
 {% from "components/ui.html" import help %}
 
 {% macro tabs(active) %}
-<nav aria-label="{{ _('Seções do painel') }}" class="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
+<nav data-pill-nav="tabs" aria-label="{{ _('Seções do painel') }}" class="relative -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
   {% for key, href, label in [("overview", "/admin", _("Visão geral")), ("users", "/admin/usuarios", _("Usuários")), ("costs", "/admin/custos", _("Custos de IA")), ("errors", "/admin/erros", _("Erros")), ("health", "/admin/saude", _("Saúde"))] %}
   <a href="{{ href }}" {% if key == active %}aria-current="page"{% endif %}
-     class="shrink-0 rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 {{ 'bg-ink text-cream shadow-sm' if key == active else 'bg-cream text-taupe-strong hover:bg-moss/50 hover:text-ink' }}">{{ label }}</a>
+     class="relative shrink-0 rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 {{ 'bg-ink text-cream shadow-sm' if key == active else 'bg-cream text-taupe-strong hover:bg-moss/50 hover:text-ink' }}">{{ label }}</a>
   {% endfor %}
 </nav>
 {% endmacro %}
@@ -22,10 +22,10 @@
 {% macro period_nav(days, periods, base) %}
 <nav aria-label="{{ _('Período') }}" class="mt-6 flex flex-wrap items-center gap-3 text-sm">
   <span class="text-taupe-strong">{{ _("Período:") }}</span>
-  <div class="inline-flex rounded-full bg-cream p-1">
+  <div data-pill-nav="period" class="relative inline-flex rounded-full bg-cream p-1">
     {% for d in periods %}
     <a href="{{ base }}?dias={{ d }}" {% if d == days %}aria-current="page"{% endif %}
-       class="rounded-full px-4 py-1.5 font-medium transition {{ 'bg-ink text-cream shadow-sm' if d == days else 'text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
+       class="relative rounded-full px-4 py-1.5 font-medium transition {{ 'bg-ink text-cream shadow-sm' if d == days else 'text-taupe-strong hover:text-ink' }}">{{ _("%(n)s dias", n=d) }}</a>
     {% endfor %}
   </div>
 </nav>
@@ -53,15 +53,63 @@
 {# `*` marks a total that leaves out tokens of a model with no price in AI_PRICES. #}
 {% macro usd(row, prices_set) %}{% if not prices_set %}—{% else %}US$ {{ "%.2f"|format(row.cost)|replace(".", ",") }}{% if not row.complete %}*{% endif %}{% endif %}{% endmacro %}
 
-{# Daily bars drawn as SVG on the server: the CSP forbids chart libraries and inline styles. #}
-{% macro bar_chart(rows, label) %}
-{% set top = (rows | map(attribute="tokens") | max) or 1 %}
-<svg viewBox="0 0 {{ rows | length * 10 }} 60" role="img" aria-label="{{ label }}" class="bars h-32 w-full">
-  {% for r in rows %}
-  {% set h = (r.tokens / top * 56) | round(1) %}
-  <rect x="{{ loop.index0 * 10 + 1 }}" y="{{ 58 - h }}" width="8" height="{{ h if h > 0 else 0.5 }}" rx="1" class="fill-sage-strong"><title>{{ r.key }}: {{ num(r.tokens) }} tokens</title></rect>
-  {% endfor %}
-</svg>
+{# Daily bars with a bubble per day (D105). `bars` is a list of {day (ISO), value, text (the figure as
+   shown), rows ([label, text, tone]), tone}; the CSP forbids chart libraries and inline styles, so
+   the bars are SVG drawn here and the bubble is drawn by static/js/app.js from the data-* attributes
+   (hover, keyboard arrows, tap). Without JavaScript the <title> of each bar is the fallback. #}
+{% macro day_chart(bars, label, unit, hint) %}
+{% set n = bars | length %}
+{% set peak = bars | map(attribute="value") | max %}
+{% set top = peak or 1 %}
+<div data-chart data-peak="{{ top }}" data-share="{{ _('%(p)s%% do pico', p='{p}') }}" data-empty="{{ _('Nada neste dia') }}" tabindex="0" role="group"
+     aria-label="{{ label }}. {{ hint }}" class="chart mt-3 rounded-xl">
+  <div class="relative pl-12">
+    <svg viewBox="0 0 {{ n * 10 }} 60" preserveAspectRatio="none" aria-hidden="true" class="bars h-40 w-full">
+      <line x1="0" x2="{{ n * 10 }}" y1="2" y2="2" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" class="stroke-moss/70"/>
+      <line x1="0" x2="{{ n * 10 }}" y1="30" y2="30" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" class="stroke-moss/70"/>
+      <line x1="0" x2="{{ n * 10 }}" y1="58" y2="58" vector-effect="non-scaling-stroke" class="stroke-moss"/>
+      <g>
+        {% for b in bars %}
+        {% set h = (b.value / top * 56) | round(1) %}
+        <rect x="{{ loop.index0 * 10 + 1.5 }}" y="{{ 58 - h }}" width="7" height="{{ h if h > 0 else 0.5 }}" rx="1" class="col {{ 'fill-moss' if not b.value else ('fill-danger' if b.tone == 'bad' else 'fill-sage-strong') }}"></rect>
+        {% endfor %}
+      </g>
+      <g>
+        {% for b in bars %}
+        <rect x="{{ loop.index0 * 10 }}" y="0" width="10" height="60" class="hit" data-day="{{ b.day }}" data-value="{{ b.value }}" data-text="{{ b.text }}" data-rows='{{ b.rows | tojson }}'><title>{{ b.day }}: {{ b.text }} {{ unit }}</title></rect>
+        {% endfor %}
+      </g>
+    </svg>
+    <span aria-hidden="true" class="absolute left-0 top-0 -translate-y-1/2 text-[0.65rem] leading-none text-taupe-strong tabular-nums">{{ num(peak) }}</span>
+    <span aria-hidden="true" class="absolute left-0 top-1/2 -translate-y-1/2 text-[0.65rem] leading-none text-taupe-strong tabular-nums">{{ num((peak / 2) | round | int) }}</span>
+    <span aria-hidden="true" class="absolute bottom-0 left-0 translate-y-1/2 text-[0.65rem] leading-none text-taupe-strong tabular-nums">0</span>
+    <div data-chart-tip aria-hidden="true" class="chart-tip pointer-events-none absolute top-0 z-20 w-56 rounded-2xl bg-ink p-3 text-cream shadow-xl">
+      <p data-tip-day class="text-xs text-cream/70"></p>
+      <p class="mt-0.5 flex items-baseline gap-1.5"><span data-tip-value class="text-xl font-semibold tabular-nums"></span><span class="text-xs text-cream/70">{{ unit }}</span></p>
+      <div class="mt-2 h-1 overflow-hidden rounded-full bg-cream/20"><div data-tip-share class="h-full w-full origin-left rounded-full bg-sage"></div></div>
+      <p data-tip-share-text class="mt-1 text-[0.7rem] text-cream/60"></p>
+      <dl data-tip-rows class="mt-2 space-y-1 border-t border-cream/15 pt-2 text-xs"></dl>
+    </div>
+    <template data-chart-row><div class="flex justify-between gap-3"><dt class="text-cream/70"></dt><dd class="font-medium tabular-nums"></dd></div></template>
+    <p data-chart-live role="status" aria-live="polite" class="sr-only"></p>
+  </div>
+  <p aria-hidden="true" class="mt-1 flex justify-between pl-12 text-xs text-taupe-strong tabular-nums">
+    {% for i in [0, n // 4, n // 2, (3 * n) // 4, n - 1] %}<span>{{ bars[i].day[8:10] }}/{{ bars[i].day[5:7] }}</span>{% endfor %}
+  </p>
+</div>
+{% endmacro %}
+
+{# Tokens per day with what a day spent, for the cost page. #}
+{% macro tokens_chart(rows, prices_set, label) %}
+{% set bars = [] %}
+{% for r in rows %}
+{% set added = bars.append({"day": r.key, "value": r.tokens, "text": num(r.tokens),
+  "rows": [[_("Entrada"), num(r.input_tokens), ""], [_("Saída"), num(r.output_tokens), ""],
+           [_("  dos quais raciocínio"), num(r.thinking_tokens), ""],
+           [_("Chamadas"), num(r.calls), ""], [_("Falhas"), num(r.failed), "bad" if r.failed else ""],
+           [_("Custo"), usd(r, prices_set), ""]]}) %}
+{% endfor %}
+{{ day_chart(bars, label, _("tokens"), _("Passe o mouse, toque ou use as setas para ver cada dia.")) }}
 {% endmacro %}
 
 {% macro cost_table(title, rows, prices_set, first_header) %}
@@ -100,15 +148,13 @@
 </section>
 {% endmacro %}
 
-{# Daily bars of plain counts (errors per day), drawn as SVG like `bar_chart`. #}
+{# Daily bars of plain counts (errors per day), with the same bubble as `tokens_chart`. #}
 {% macro count_chart(rows, label) %}
-{% set top = (rows | map(attribute="count") | max) or 1 %}
-<svg viewBox="0 0 {{ rows | length * 10 }} 60" role="img" aria-label="{{ label }}" class="bars h-32 w-full">
-  {% for r in rows %}
-  {% set h = (r.count / top * 56) | round(1) %}
-  <rect x="{{ loop.index0 * 10 + 1 }}" y="{{ 58 - h }}" width="8" height="{{ h if h > 0 else 0.5 }}" rx="1" class="{{ 'fill-danger' if r.count else 'fill-moss' }}"><title>{{ r.day }}: {{ r.count }}</title></rect>
-  {% endfor %}
-</svg>
+{% set bars = [] %}
+{% for r in rows %}
+{% set added = bars.append({"day": r.day, "value": r.count, "text": num(r.count), "rows": [], "tone": "bad"}) %}
+{% endfor %}
+{{ day_chart(bars, label, _("erros"), _("Passe o mouse, toque ou use as setas para ver cada dia.")) }}
 {% endmacro %}
 
 {# A coloured dot plus a word: status is never colour alone. #}

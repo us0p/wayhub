@@ -63,6 +63,60 @@ async def test_costs_page_prices_tokens_per_model(client: AsyncClient, db: Async
 
 
 @pytest.mark.usefixtures("admin_with_prices")
+async def test_costs_chart_carries_what_the_bubble_shows(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    """D105: each day's figures ride on its bar, so the bubble needs no request."""
+    await login_and_consent(client, ADMIN, plan="admin")
+    db.add(
+        AiCall(
+            feature="chart-feature",
+            model=MODEL,
+            input_tokens=1_000_000,
+            output_tokens=500_000,
+            thinking_tokens=100_000,
+            ok=False,
+            error_type="TimeoutError",
+        )
+    )
+    await db.flush()
+
+    page = await client.get("/admin/custos", params={"dias": 7})
+
+    assert page.status_code == 200
+    html = page.text
+    assert html.count('class="hit"') == 7  # one hover target per day, the whole period
+    assert 'data-text="1.500.000"' in html  # the day that spent tokens, formatted as shown
+    assert "1.000.000" in html and "100.000" in html  # input and thinking rows of the bubble
+    assert "US$ 2,00" in html  # the day's cost
+    assert "<title>" in html  # the no-JavaScript fallback stays on every bar
+    assert "data-chart-tip" in html and 'role="group"' in html  # the bubble and its keyboard group
+
+
+@pytest.mark.usefixtures("admin_with_prices")
+async def test_costs_chart_with_no_usage_shows_zero_axis(client: AsyncClient) -> None:
+    await login_and_consent(client, ADMIN, plan="admin")
+
+    html = (await client.get("/admin/custos", params={"dias": 7})).text
+
+    assert html.count('class="hit"') == 7
+    assert 'data-peak="1"' in html  # bars scale against 1, never divide by zero
+    assert ">1</span>" not in html  # but the axis does not claim a peak of 1
+
+
+@pytest.mark.usefixtures("admin_with_prices")
+async def test_pickers_mark_their_pill_so_it_can_slide(client: AsyncClient) -> None:
+    """D106: the period picker and the section tabs name their current link for the slide."""
+    await login_and_consent(client, ADMIN, plan="admin")
+
+    html = (await client.get("/admin/custos", params={"dias": 30})).text
+
+    assert 'data-pill-nav="period"' in html and 'data-pill-nav="tabs"' in html
+    assert 'aria-current="page"' in html  # the pill is the current link of each picker
+    assert html.count("data-period-body") == 1  # one block, swapped in place
+
+
+@pytest.mark.usefixtures("admin_with_prices")
 async def test_unpriced_model_marks_the_total_incomplete(
     client: AsyncClient, db: AsyncSession
 ) -> None:
